@@ -3332,10 +3332,12 @@
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:10px;">
                   @include('frontend.home-four.partials.skillvation-lab-customisation')
+                  @if(($setting->skillvation_lab_proposal_status ?? 'active') == 'active')
                   <a href="#planEnquiryForm"
                      style="display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:700;text-decoration:none;transition:all .2s;white-space:nowrap;">
                     <i class="fa-solid fa-file-lines" style="font-size:11px;"></i> Request Proposal
                   </a>
+                  @endif
                 </div>
               </div>
 
@@ -3553,10 +3555,12 @@
               <button type="button" class="vl-ps-reset-btn" onclick="clearSelectedProducts()">
                 Reset Selection
               </button>
+              @if(($setting->skillvation_lab_proposal_status ?? 'active') == 'active')
               <button type="button" class="vl-ps-order-btn" onclick="openCustomProposalModal()">
                 Request Proposal for Selected Items
                 <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
               </button>
+              @endif
             </div>
           </div>
 
@@ -4062,10 +4066,12 @@
                 <i class="fa-solid fa-file-pdf text-lg text-rose-400"></i>
                 <span>View Proposal</span>
               </a>
+              @if(($setting->skillvation_lab_purchase_status ?? 'active') == 'active')
               <a id="planBuyBtn" href="#" target="_blank" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-md transition-all" style="display:none;">
                 <i class="fa-solid fa-cart-shopping text-lg"></i>
                 <span>Buy Now</span>
               </a>
+              @endif
               <a id="planWaBtn" href="#" target="_blank" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all" style="display:none;">
                 <i class="fa-brands fa-whatsapp text-lg"></i>
                 <span>Send to WhatsApp</span>

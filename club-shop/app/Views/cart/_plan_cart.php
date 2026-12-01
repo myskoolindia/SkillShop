@@ -640,8 +640,29 @@ $ic = $planIcons[$planKey]   ?? 'fa-cube';
                                         'grand_total'  => round($cartGrand)
                                     ]);
                                     $skillvationBase = rtrim(env('LARAVEL_APP_URL', str_replace('/club-shop', '', rtrim(base_url(), '/'))), '/');
+                                    $allowLabPurchase = true;
+                                    $allowLabProposal = true;
+                                    try {
+                                        $laravelDb = \Config\Database::connect('laravel');
+                                        $prefix = ($planFamily === 'composite') ? 'composite_lab' : 'skillvation_lab';
+                                        $toggles = $laravelDb->table('settings')
+                                            ->select('key, value')
+                                            ->whereIn('key', [$prefix . '_purchase_status', $prefix . '_proposal_status'])
+                                            ->get()
+                                            ->getResult();
+                                        foreach ($toggles as $tg) {
+                                            if ($tg->key === $prefix . '_purchase_status') {
+                                                $allowLabPurchase = ($tg->value !== 'inactive');
+                                            } elseif ($tg->key === $prefix . '_proposal_status') {
+                                                $allowLabProposal = ($tg->value !== 'inactive');
+                                            }
+                                        }
+                                    } catch (\Throwable $e) {
+                                        // Default to enabled if Laravel DB is unreachable
+                                    }
                                     ?>
 
+                                    <?php if ($allowLabPurchase): ?>
                                     <!-- 1. Primary Action: Continue to Checkout -->
                                     <div class="row-custom m-t-24 m-b-10">
                                         <?php if (empty($cart->is_valid)): ?>
@@ -664,7 +685,9 @@ $ic = $planIcons[$planKey]   ?? 'fa-cube';
                                             <?php endif;
                                         endif; ?>
                                     </div>
+                                    <?php endif; ?>
 
+                                    <?php if ($allowLabProposal): ?>
                                     <!-- 2. Secondary Action: Request Detailed Proposal to Email -->
                                     <div class="row-custom m-t-5 m-b-15">
                                         <style>
@@ -807,6 +830,7 @@ $ic = $planIcons[$planKey]   ?? 'fa-cube';
                                         });
                                     }
                                     </script>
+                                    <?php endif; ?>
 
                                     <div class="clearfix"></div>
 

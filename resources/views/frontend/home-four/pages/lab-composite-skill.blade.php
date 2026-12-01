@@ -3480,10 +3480,12 @@
               <button type="button" class="vl-ps-reset-btn" onclick="clearSelectedProducts()">
                 Reset Selection
               </button>
+              @if(($setting->composite_lab_proposal_status ?? 'active') == 'active')
               <button type="button" class="vl-ps-order-btn" onclick="openCustomProposalModal()">
                 Request Proposal for Selected Items
                 <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
               </button>
+              @endif
             </div>
           </div>
 
@@ -4072,10 +4074,12 @@
           <i class="fa-solid fa-file-pdf" style="font-size:15px;"></i>
           <span>View Proposal</span>
         </a>
+        @if(($setting->composite_lab_purchase_status ?? 'active') == 'active')
         <a id="cpBuyBtn" href="#" target="_blank" style="display:none; align-items:center; gap:6px; padding:9px 18px; border-radius:10px; background:#d97706; color:#fff; font-weight:700; text-decoration:none; font-size:13px;">
           <i class="fa-solid fa-cart-shopping" style="font-size:15px;"></i>
           <span>Buy Now</span>
         </a>
+        @endif
         <a id="cpWaBtn" href="#" target="_blank" style="display:none; align-items:center; gap:6px; padding:9px 18px; border-radius:10px; background:#059669; color:#fff; font-weight:700; text-decoration:none; font-size:13px;">
           <i class="fa-brands fa-whatsapp" style="font-size:16px;"></i>
           <span>Send to WhatsApp</span>

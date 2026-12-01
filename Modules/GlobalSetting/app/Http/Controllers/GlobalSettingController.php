@@ -84,6 +84,16 @@ class GlobalSettingController extends Controller {
         if ($request->has('lab_customization_status')) {
             Setting::updateOrCreate(['key' => 'lab_customization_status'], ['value' => $request->lab_customization_status]);
         }
+        foreach ([
+            'composite_lab_proposal_status',
+            'composite_lab_purchase_status',
+            'skillvation_lab_proposal_status',
+            'skillvation_lab_purchase_status',
+        ] as $labToggleKey) {
+            if ($request->has($labToggleKey)) {
+                Setting::updateOrCreate(['key' => $labToggleKey], ['value' => $request->input($labToggleKey)]);
+            }
+        }
 
         $this->put_setting_cache();
         Cache::forget('corn_working');

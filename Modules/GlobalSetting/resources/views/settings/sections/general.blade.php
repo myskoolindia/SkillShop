@@ -86,6 +86,43 @@
             </label>
         </div>
 
+        <div class="form-group mb-0">
+            <label class="d-flex align-items-center">
+                <input type="hidden" value="inactive" name="composite_lab_proposal_status" class="custom-switch-input">
+                <input type="checkbox" value="active" name="composite_lab_proposal_status"
+                    class="custom-switch-input" {{ ($setting?->composite_lab_proposal_status ?? 'active') == 'active' ? 'checked' : '' }}>
+                <span class="custom-switch-indicator"></span>
+                <span class="custom-switch-description">{{ __('Composite Skill Lab: Enable Request Proposal') }}</span>
+            </label>
+        </div>
+        <div class="form-group mb-0">
+            <label class="d-flex align-items-center">
+                <input type="hidden" value="inactive" name="composite_lab_purchase_status" class="custom-switch-input">
+                <input type="checkbox" value="active" name="composite_lab_purchase_status"
+                    class="custom-switch-input" {{ ($setting?->composite_lab_purchase_status ?? 'active') == 'active' ? 'checked' : '' }}>
+                <span class="custom-switch-indicator"></span>
+                <span class="custom-switch-description">{{ __('Composite Skill Lab: Enable Buy Now (Purchase)') }}</span>
+            </label>
+        </div>
+        <div class="form-group mb-0">
+            <label class="d-flex align-items-center">
+                <input type="hidden" value="inactive" name="skillvation_lab_proposal_status" class="custom-switch-input">
+                <input type="checkbox" value="active" name="skillvation_lab_proposal_status"
+                    class="custom-switch-input" {{ ($setting?->skillvation_lab_proposal_status ?? 'active') == 'active' ? 'checked' : '' }}>
+                <span class="custom-switch-indicator"></span>
+                <span class="custom-switch-description">{{ __('Skillvation Lab: Enable Request Proposal') }}</span>
+            </label>
+        </div>
+        <div class="form-group mb-0">
+            <label class="d-flex align-items-center">
+                <input type="hidden" value="inactive" name="skillvation_lab_purchase_status" class="custom-switch-input">
+                <input type="checkbox" value="active" name="skillvation_lab_purchase_status"
+                    class="custom-switch-input" {{ ($setting?->skillvation_lab_purchase_status ?? 'active') == 'active' ? 'checked' : '' }}>
+                <span class="custom-switch-indicator"></span>
+                <span class="custom-switch-description">{{ __('Skillvation Lab: Enable Buy Now (Purchase)') }}</span>
+            </label>
+        </div>
+
         <div class="form-group">
             <label class="d-flex align-items-center">
                 <input type="hidden" value="inactive" name="is_queable" class="custom-switch-input">
