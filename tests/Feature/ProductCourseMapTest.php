@@ -22,7 +22,8 @@ class ProductCourseMapTest extends TestCase {
         $shop=Schema::connection('clubshop');
         $shop->create('users',function(Blueprint $t){$t->increments('id');$t->string('email');$t->tinyInteger('email_status')->default(0);$t->tinyInteger('banned')->default(0);});
         $shop->create('orders',function(Blueprint $t){$t->increments('id');$t->integer('buyer_id');$t->string('payment_status')->nullable();});
-        $shop->create('order_items',function(Blueprint $t){$t->increments('id');$t->bigInteger('order_id');$t->integer('product_id')->nullable();$t->string('product_sku')->nullable();$t->string('order_status')->nullable();});
+        $shop->create('order_items',function(Blueprint $t){$t->increments('id');$t->bigInteger('order_id');$t->integer('product_id')->nullable();$t->string('product_sku')->nullable();$t->string('order_status')->nullable();$t->text('bundle_items')->nullable();});
+        $shop->create('products',function(Blueprint $t){$t->increments('id');$t->integer('category_id')->nullable();});
     }
     private int $mapperStatus = 200;
     private bool $mapperFaked = false;
@@ -116,6 +117,20 @@ class ProductCourseMapTest extends TestCase {
         $unlocks=$this->snapshot($connection)['unlocks']['school'];
         $this->assertSame(['G6-K01'],$unlocks['kits']);$this->assertSame(['food','herbal-heritage'],$unlocks['lms']);
     }
+    public function test_skill2skool_9_10_classes_and_domains_reach_roboquest(): void {
+        config(['services.collab.product_course_map_url'=>'https://feed.test/api/course-product-map']);
+        Http::fake(['feed.test/*'=>Http::response(['status'=>'success','data'=>[
+            ['product_id'=>'bundle_cat_90_9','product_sku'=>'S2S-9','product_title'=>'Skill2Skool Class 9','courses'=>[['course_id'=>'s2s-grade:9'],['course_id'=>'s2s-grade:11']]],
+            ['product_id'=>'404','product_sku'=>'S2S-FIN-10','product_title'=>'Finance – Class 10','courses'=>[['course_id'=>'s2s-domain:finance:10'],['course_id'=>'s2s-domain:Bad:10']]],
+        ],'pagination'=>['last_page'=>1]])]);
+        $school=$this->user('school@lab.test');$connection=$this->connection($school);
+        $shop=DB::connection('clubshop');$buyer=$shop->table('users')->insertGetId(['email'=>'school@lab.test','email_status'=>1]);
+        $order=$shop->table('orders')->insertGetId(['buyer_id'=>$buyer,'payment_status'=>'payment_received']);
+        $shop->table('order_items')->insert([['order_id'=>$order,'product_id'=>900,'product_sku'=>'S2S-9','order_status'=>'processing'],['order_id'=>$order,'product_id'=>404,'product_sku'=>'S2S-FIN-10','order_status'=>'processing']]);
+        $unlocks=$this->snapshot($connection)['unlocks']['school'];
+        $this->assertSame([9],$unlocks['s2sGrades']);$this->assertSame(['finance:10'],$unlocks['s2sDomains']);
+        $this->assertTrue($school->fresh()->hasPurchasedCourses(),'a Skill2Skool purchase opens RoboQuest at login');
+    }
     public function test_credit_packs_are_not_sent_to_roboquest_as_courses(): void {
         $school=$this->user('school@credits.test');$connection=$this->connection($school);
         $grade=Course::withoutEvents(fn()=>Course::create(['title'=>'Grade 1','slug'=>'grade-1','type'=>'course','api_course_id'=>27,'course_code'=>'grade-1-b3a464']));
@@ -159,10 +174,10 @@ class ProductCourseMapTest extends TestCase {
         $shop->table('order_items')->insert([['order_id'=>$order,'product_id'=>500,'product_sku'=>'cat-1','order_status'=>'processing'],['order_id'=>$order,'product_id'=>27,'product_sku'=>'grade-1','order_status'=>'processing']]);
         $this->labOrder('teacher@lab.test',91);
         $mine=$this->snapshot($connection);
-        $this->assertSame(['kits'=>['G7-K02','G7-K03'],'labs'=>[],'lms'=>[],'lmsCategories'=>[]],$mine['unlocks']['school']);
+        $this->assertSame(['kits'=>['G7-K02','G7-K03'],'labs'=>[],'lms'=>[],'lmsCategories'=>[],'s2sGrades'=>[],'s2sDomains'=>[]],$mine['unlocks']['school']);
         $this->assertSame([],array_column($mine['courses'],'id'));
         $teacherView=$this->snapshot($connection,$teacher);
-        $this->assertSame(['kits'=>[],'labs'=>['ar-vr:basic'],'lms'=>[],'lmsCategories'=>[]],$teacherView['unlocks']['personal'],'a teacher\'s own purchase is theirs');
+        $this->assertSame(['kits'=>[],'labs'=>['ar-vr:basic'],'lms'=>[],'lmsCategories'=>[],'s2sGrades'=>[],'s2sDomains'=>[]],$teacherView['unlocks']['personal'],'a teacher\'s own purchase is theirs');
         $this->assertSame(['G7-K02','G7-K03'],$teacherView['unlocks']['school']['kits'],'the school\'s purchase reaches its teachers');
     }
     public function test_lab_lms_categories_and_single_lms_reach_roboquest_and_the_master_check(): void {
@@ -191,17 +206,144 @@ class ProductCourseMapTest extends TestCase {
         $this->assertFalse($this->user('other@lab.test','student')->hasPurchasedCourses(),'nobody else');
     }
 
-    public function test_cross_server_club_shop_api_unlocks_courses_and_lms(): void {
-        config(['services.club_shop.api_url'=>'https://shop.test/api','services.collab.product_course_map_url'=>'https://feed.test/api/course-product-map']);
-        Http::fake([
-            'feed.test/*'=>Http::response(['status'=>'success','data'=>[
-                ['product_id'=>'68','product_sku'=>'BASIC-68','product_title'=>'Basic Skill Lab','courses'=>[['course_id'=>'course:98','course_name'=>'Robotics 101'],['course_id'=>'lms:baking']]],
-            ],'pagination'=>['last_page'=>1]]),
-            'shop.test/api/pos/paid-products'=>Http::response(['status'=>'success','lines'=>[['product_id'=>68,'product_sku'=>'BASIC-68']]],200),
+    public function test_a_paid_lab_bundle_unlocks_the_mapped_categories_it_has_components_of(): void {
+        // Live mapper rows (2026-11-25): bundle_cat_<bundle>_<Club Shop category>.
+        config(['services.collab.product_course_map_url'=>'https://feed.test/api/course-product-map']);
+        Http::fake(['feed.test/*'=>Http::response(['status'=>'success','data'=>[
+            ['product_id'=>'bundle_cat_72_1','product_sku'=>'CAT-1','product_title'=>'Agriculture and Gardening','courses'=>[['course_id'=>'lms:food'],['course_id'=>'lms:herbal-heritage']]],
+            ['product_id'=>'bundle_cat_72_6','product_sku'=>'CAT-6','product_title'=>'ECE','courses'=>[['course_id'=>'lms:ece']]],
+            ['product_id'=>'bundle_cat_72_5','product_sku'=>'CAT-5','product_title'=>'Healthcare','courses'=>[['course_id'=>'lms:life-cycle-of-medicine']]],
+            ['product_id'=>'bundle_cat_68_7','product_sku'=>'CAT-7','product_title'=>'Design Thinking','courses'=>[['course_id'=>'lms:design-thinking']]],
+            ['product_id'=>'bundle_cat_114_19','product_sku'=>'STEM','product_title'=>'STEM','courses'=>[['course_id'=>'lms-category:skillvation-stem']]],
+        ],'pagination'=>['last_page'=>1]])]);
+        $school=$this->user('school@lab.test');$connection=$this->connection($school);
+        $shop=DB::connection('clubshop');
+        // Components: 201/202 Agriculture (1), 206 ECE (6), 205 Healthcare (5, not chosen: quantity 0), 207 Design Thinking (7), 219 STEM (19).
+        foreach ([201=>1,202=>1,206=>6,205=>5,207=>7,219=>19,218=>18] as $id=>$category) $shop->table('products')->insert(['id'=>$id,'category_id'=>$category]);
+        $buyer=$shop->table('users')->insertGetId(['email'=>'school@lab.test','email_status'=>1]);
+        $order=$shop->table('orders')->insertGetId(['buyer_id'=>$buyer,'payment_status'=>'payment_received']);
+        $shop->table('order_items')->insert([
+            ['order_id'=>$order,'product_id'=>72,'product_sku'=>'H2KN25H23-BUNDLE','order_status'=>'processing','bundle_items'=>json_encode([
+                ['comp_id'=>1,'product_id'=>201,'qty'=>2],['comp_id'=>2,'product_id'=>202,'qty'=>1],['comp_id'=>3,'product_id'=>206,'qty'=>1],['comp_id'=>4,'product_id'=>205,'qty'=>0],['comp_id'=>5,'product_id'=>218,'qty'=>3]])],
+            ['order_id'=>$order,'product_id'=>114,'product_sku'=>'SVLAB-BUNDLE','order_status'=>'processing','bundle_items'=>json_encode([['product_id'=>219,'qty'=>1,'unit_price'=>10,'is_main'=>0]])],
         ]);
-        $school=$this->user('pos-school@lab.test');$connection=$this->connection($school);
-        $snap=$this->snapshot($connection);
-        $this->assertSame(['lab-course-98'],collect($snap['courses'])->pluck('id')->all());
-        $this->assertSame(['baking'],$snap['unlocks']['school']['lms']);
+        // Design Thinking of the OTHER bundle (68) was not bought: category keys belong to their own bundle.
+        $unlocks=$this->snapshot($connection)['unlocks']['school'];
+        $this->assertSame(['ece','food','herbal-heritage'],$unlocks['lms']);
+        $this->assertSame(['skillvation-stem'],$unlocks['lmsCategories']);
+        // A cancelled bundle line gives nothing.
+        $shop->table('order_items')->update(['order_status'=>'cancelled']);
+        $this->assertSame([],$this->snapshot($connection)['unlocks']['school']['lms']);
+    }
+
+    public function test_the_master_check_includes_kits_skill_labs_and_skill2skool_for_offline_content_packs(): void {
+        config(['services.collab.product_course_map_url'=>'https://feed.test/api/course-product-map','services.roboquest.platform_key'=>str_repeat('p',40)]);
+        Http::fake(['feed.test/*'=>Http::response(['status'=>'success','data'=>[
+            ['product_id'=>'203','product_sku'=>'KIT-G6-1','product_title'=>'Timed Traffic Signal Kit','courses'=>[['course_id'=>'kit:G6-K01']]],
+            ['product_id'=>'91','product_sku'=>'ARVR-1','product_title'=>'AR/VR','courses'=>[['course_id'=>'lab:ar-vr:basic']]],
+            ['product_id'=>'404','product_sku'=>'S2S-FIN-9','product_title'=>'Finance – Class 9','courses'=>[['course_id'=>'s2s-domain:finance:9']]],
+        ],'pagination'=>['last_page'=>1]])]);
+        $school=$this->user('school@lab.test');$this->connection($school);
+        $teacher=$this->user('teacher@lab.test','teacher');
+        \App\Models\SchoolMember::create(['school_id'=>$school->id,'user_id'=>$teacher->id,'role_in_school'=>'teacher','status'=>'active']);
+        $this->labOrder('school@lab.test',203);$this->labOrder('school@lab.test',404);$this->labOrder('teacher@lab.test',91);
+        $this->entitlements()->assertOk()->assertJsonPath('kits',['G6-K01'])->assertJsonPath('labs',['ar-vr:basic'])
+            ->assertJsonPath('s2sDomains',['finance:9'])->assertJsonPath('s2sGrades',[]);
+    }
+
+    /** Storefront orders (product pages): shop API prices, Razorpay payments, and the order tables. */
+    private function storefront(bool $verifiedColumn=true): void {
+        if(!Schema::hasTable('shop_orders'))Schema::create('shop_orders',function(Blueprint $t)use($verifiedColumn){$t->id();$t->string('order_number')->unique();$t->unsignedBigInteger('user_id')->nullable();$t->string('customer_name');$t->string('customer_email')->nullable();$t->string('customer_phone',20);$t->string('pincode',10);$t->string('city');$t->string('state');$t->string('country')->default('India');$t->text('address');$t->string('address_type')->default('Home');$t->string('payment_method')->default('razorpay');$t->string('payment_id')->nullable();$t->string('payment_status')->default('pending');if($verifiedColumn)$t->timestamp('payment_verified_at')->nullable();$t->string('order_status')->default('pending');$t->double('subtotal')->default(0);$t->double('shipping_cost')->default(0);$t->double('discount')->default(0);$t->double('total_amount')->default(0);$t->string('currency')->default('INR');$t->string('tracking_number')->nullable();$t->string('courier_partner')->nullable();$t->text('admin_notes')->nullable();$t->timestamps();});
+        if(!Schema::hasTable('shop_order_items'))Schema::create('shop_order_items',function(Blueprint $t){$t->id();$t->unsignedBigInteger('shop_order_id');$t->unsignedBigInteger('product_id')->nullable();$t->string('product_title');$t->string('product_image')->nullable();$t->double('unit_price')->default(0);$t->integer('quantity')->default(1);$t->double('total_price')->default(0);$t->timestamps();});
+        if(!Schema::hasTable('payment_gateways'))Schema::create('payment_gateways',function(Blueprint $t){$t->id();$t->string('key');$t->text('value')->nullable();$t->timestamps();});
+        DB::table('payment_gateways')->insert([['key'=>'razorpay_key','value'=>'rzp_test_key'],['key'=>'razorpay_secret','value'=>'test-secret']]);
+        putenv('SHOP_API_BASE_URL=https://shop.test/api/');$_ENV['SHOP_API_BASE_URL']=$_SERVER['SHOP_API_BASE_URL']='https://shop.test/api/';
+        config(['app.app_mode'=>'LIVE']);
+        \Illuminate\Support\Facades\Mail::fake();
+        Http::fake([
+            'shop.test/api/products/203'=>Http::response(['status'=>'success','data'=>['id'=>203,'title'=>'Timed Traffic Signal Kit (Grade 6)','price'=>12,'price_discounted'=>12]]),
+            'api.razorpay.com/v1/payments/pay_GOOD123'=>Http::response(['id'=>'pay_GOOD123','status'=>'captured','amount'=>1200,'currency'=>'INR']),
+            'api.razorpay.com/v1/payments/pay_LOW1234'=>Http::response(['id'=>'pay_LOW1234','status'=>'captured','amount'=>100,'currency'=>'INR']),
+            'api.razorpay.com/v1/payments/pay_AUTH123/capture'=>Http::response(['id'=>'pay_AUTH123','status'=>'captured','amount'=>1200,'currency'=>'INR']),
+            'api.razorpay.com/v1/payments/pay_AUTH123'=>Http::response(['id'=>'pay_AUTH123','status'=>'authorized','amount'=>1200,'currency'=>'INR']),
+            'api.razorpay.com/*'=>Http::response(['error'=>['description'=>'not found']],404),
+            'feed.test/*'=>Http::response(['status'=>'success','data'=>[['product_id'=>'203','product_sku'=>'H2NI2H2D1I0','product_title'=>'Timed Traffic Signal Kit (Grade 6)','courses'=>[['course_id'=>'kit:G6-K01']]]],'pagination'=>['last_page'=>1]]),
+            '*'=>Http::response([],200),
+        ]);
+        config(['services.collab.product_course_map_url'=>'https://feed.test/api/course-product-map']);
+    }
+    private function storefrontOrder(User $buyer,string $paymentId,float $claimedPrice=12,string $status='paid') {
+        return $this->actingAs($buyer)->postJson('/api/shop-orders/create',['customer_phone'=>'9999999999','payment_id'=>$paymentId,'payment_status'=>$status,
+            'items'=>[['product_id'=>203,'title'=>'Timed Traffic Signal Kit (Grade 6)','unit_price'=>$claimedPrice,'quantity'=>1]],'total_amount'=>$claimedPrice]);
+    }
+
+    public function test_a_storefront_order_counts_only_when_razorpay_confirms_the_real_price_was_paid(): void {
+        $this->storefront();
+        $school=$this->user('school@lab.test');$connection=$this->connection($school);
+        // Claiming "paid" with a ₹1 price and no real payment gets nothing.
+        $fake=$this->storefrontOrder($school,'pay_MADEUP99',1)->assertOk()->json('data');
+        $this->assertSame('pending',$fake['payment_status']);
+        $this->assertNull($fake['payment_verified_at']);
+        $this->assertSame([],$this->snapshot($connection)['unlocks']['school']['kits']);
+        $this->assertStringContainsString('not verified',\App\Models\ShopOrder::find($fake['id'])->admin_notes);
+        // Paying less than the shop price is caught.
+        $this->assertSame('pending',$this->storefrontOrder($school,'pay_LOW1234',1)->json('data.payment_status'));
+        // The real payment: verified, priced from the shop, and the kit unlocks.
+        $paid=$this->storefrontOrder($school,'pay_GOOD123',1)->assertOk()->json('data');
+        $this->assertSame('paid',$paid['payment_status']);
+        $this->assertNotNull($paid['payment_verified_at']);
+        $this->assertEquals(12,$paid['items'][0]['unit_price'],'the price comes from the shop, not the page');
+        $this->assertSame(['G6-K01'],$this->snapshot($connection)['unlocks']['school']['kits']);
+        // The same payment cannot pay for a second order; an authorised payment is captured.
+        $this->assertSame('pending',$this->storefrontOrder($school,'pay_GOOD123')->json('data.payment_status'));
+        $this->assertSame('paid',$this->storefrontOrder($school,'pay_AUTH123')->json('data.payment_status'));
+    }
+
+    public function test_orders_placed_before_verification_are_checked_at_sync_and_by_the_command_without_changing_others(): void {
+        $this->storefront();
+        $school=$this->user('school@lab.test');$connection=$this->connection($school);
+        $make=function($paymentId)use($school){$o=\App\Models\ShopOrder::create(['order_number'=>'SKILLBOX-'.$paymentId,'user_id'=>$school->id,'customer_name'=>'School','customer_email'=>'school@lab.test','customer_phone'=>'9999999999','pincode'=>'560001','city'=>'B','state'=>'K','address'=>'x','payment_method'=>'razorpay','payment_id'=>$paymentId,'payment_status'=>'paid','total_amount'=>12]);
+            \App\Models\ShopOrderItem::create(['shop_order_id'=>$o->id,'product_id'=>203,'product_title'=>'Kit','unit_price'=>12,'quantity'=>1,'total_price'=>12]);return $o;};
+        $good=$make('pay_GOOD123');$bad=$make('pay_LOW1234');
+        // RoboQuest's next sync checks both with Razorpay: the real payment unlocks, the underpaid one does not.
+        $this->assertSame(['G6-K01'],$this->snapshot($connection)['unlocks']['school']['kits']);
+        $this->artisan('shop-orders:verify')->assertSuccessful();
+        $this->assertNotNull($good->fresh()->payment_verified_at);
+        $this->assertNull($bad->fresh()->payment_verified_at);
+        $this->assertSame('paid',$bad->fresh()->payment_status,'existing orders keep their status');
+        $this->assertSame(['G6-K01'],$this->snapshot($connection)['unlocks']['school']['kits']);
+    }
+
+    public function test_without_commands_an_earlier_order_is_verified_when_roboquest_next_asks_and_the_column_is_added(): void {
+        // Hostinger: no migrations, no artisan, no cron. The order was saved as "paid" by the old page.
+        $this->storefront(false);
+        $this->assertFalse(Schema::hasColumn('shop_orders','payment_verified_at'));
+        $school=$this->user('school@lab.test');$connection=$this->connection($school);
+        $order=\App\Models\ShopOrder::create(['order_number'=>'SKILLBOX-OLD','user_id'=>$school->id,'customer_name'=>'School','customer_email'=>'school@lab.test','customer_phone'=>'9999999999','pincode'=>'560001','city'=>'B','state'=>'K','address'=>'x','payment_method'=>'razorpay','payment_id'=>'pay_GOOD123','payment_status'=>'paid','total_amount'=>12]);
+        \App\Models\ShopOrderItem::create(['shop_order_id'=>$order->id,'product_id'=>203,'product_title'=>'Kit','unit_price'=>12,'quantity'=>1,'total_price'=>12]);
+        // The next sync (RoboQuest's snapshot) checks it with Razorpay and the kit unlocks.
+        $this->assertSame(['G6-K01'],$this->snapshot($connection)['unlocks']['school']['kits']);
+        $this->assertTrue(Schema::hasColumn('shop_orders','payment_verified_at'));
+        $this->assertNotNull($order->fresh()->payment_verified_at);
+    }
+
+    public function test_a_storefront_problem_never_blocks_the_purchase_check(): void {
+        $this->storefront();
+        Schema::drop('shop_order_items');
+        $school=$this->user('school@lab.test');$connection=$this->connection($school);
+        $this->labOrder('school@lab.test',203);
+        $this->assertSame(['G6-K01'],$this->snapshot($connection)['unlocks']['school']['kits'],'the Club Shop purchase still counts');
+    }
+
+    public function test_purchases_still_unlock_when_the_cache_cannot_be_written(): void {
+        // E.g. a host where storage/framework/cache is not writable.
+        $this->storefront();
+        $school=$this->user('school@lab.test');$connection=$this->connection($school);
+        $order=\App\Models\ShopOrder::create(['order_number'=>'SKILLBOX-NOCACHE','user_id'=>$school->id,'customer_name'=>'School','customer_email'=>'school@lab.test','customer_phone'=>'9999999999','pincode'=>'560001','city'=>'B','state'=>'K','address'=>'x','payment_method'=>'razorpay','payment_id'=>'pay_GOOD123','payment_status'=>'paid','total_amount'=>12]);
+        \App\Models\ShopOrderItem::create(['shop_order_id'=>$order->id,'product_id'=>203,'product_title'=>'Kit','unit_price'=>12,'quantity'=>1,'total_price'=>12]);
+        \Illuminate\Support\Facades\Cache::shouldReceive('get')->andReturn(null);
+        \Illuminate\Support\Facades\Cache::shouldReceive('forever')->andThrow(new \RuntimeException('Permission denied'));
+        \Illuminate\Support\Facades\Cache::shouldReceive('add')->andThrow(new \RuntimeException('Permission denied'));
+        $this->assertSame(['G6-K01'],$this->snapshot($connection)['unlocks']['school']['kits']);
     }
 }
