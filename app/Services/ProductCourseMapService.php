@@ -90,7 +90,7 @@ class ProductCourseMapService
         };
         $lastPage = 1;
         for ($page = 1; $page <= $lastPage; $page++) {
-            $response = Http::acceptJson()->timeout(15)->withOptions(['allow_redirects' => false])
+            $response = Http::acceptJson()->timeout(15)->withOptions(['allow_redirects' => false, 'verify' => !app()->isLocal()])
                 ->get($url, ['page' => $page, 'per_page' => 100]);
             if (!$response->successful()) throw new RuntimeException('Mapper returned HTTP ' . $response->status());
             $payload = $response->json();
@@ -180,6 +180,7 @@ class ProductCourseMapService
         $lines = $this->storefrontLines($users->pluck('id')->all(), $emails->all());
         if ($emails->isEmpty()) return $lines;
         $shop = DB::connection('clubshop');
+        $lines = [];
         $buyers = $shop->table('users')->whereIn(DB::raw('LOWER(email)'), $emails)->where('email_status', 1)->where('banned', 0)->pluck('id');
         if ($buyers->isEmpty()) return $lines;
         return array_merge($lines, $shop->table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')

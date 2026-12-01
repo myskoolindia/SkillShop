@@ -1520,7 +1520,8 @@ class ApiController extends BaseController
 
         // Normalize items — fill in optional fields with defaults
         // Accept both 'discount_price' and 'discount' field names
-        $validItems = array_map(function($i) {
+        $db = \Config\Database::connect();
+        $validItems = array_map(function($i) use ($db) {
             $unitPrice   = (float)($i['unit_price']    ?? 0);
             $quantity    = (float)($i['quantity']      ?? 1);
             // Accept 'discount_price' or 'discount' interchangeably
@@ -1535,8 +1536,15 @@ class ApiController extends BaseController
                 ? (float)$i['line_total']
                 : round($net + $taxAmount, 2);
 
+            $productName = trim($i['product_name'] ?? '');
+            $reqPid      = isset($i['product_id']) && is_numeric($i['product_id']) ? (int)$i['product_id'] : null;
+            $reqSku      = trim((string)($i['product_sku'] ?? $i['sku'] ?? ''));
+            $ref         = $this->resolveProductRef($db, $reqPid, $reqSku, $productName);
+
             return [
-                'product_name'   => trim($i['product_name'] ?? ''),
+                'product_id'     => $ref['product_id'],
+                'product_sku'    => $ref['product_sku'],
+                'product_name'   => $productName,
                 'unit_price'     => $unitPrice,
                 'quantity'       => $quantity,
                 'discount_price' => $discountAmt,
@@ -1682,6 +1690,194 @@ class ApiController extends BaseController
             'balance_due'    => number_format($balanceDue, 2, '.', ''),
             'payment_status' => $orderStatus === 1 ? 'paid' : 'partial',
         ], 201);
+    }
+
+    /**
+     * Resolve Club Shop product_id and product_sku from explicit ID/SKU or product title.
+     */
+    private function resolveProductRef($db, ?int $productId, string $productSku, string $productName): array
+    {
+        if ($productId && $productId > 0 && $productSku !== '') {
+            return ['product_id' => $productId, 'product_sku' => $productSku];
+        }
+        try {
+            if ($productId && $productId > 0) {
+                $row = $db->table('products')
+                    ->select('id, sku')
+                    ->where('id', $productId)
+                    ->where('is_deleted', 0)
+                    ->get()
+                    ->getRow();
+                if ($row) {
+                    return [
+                        'product_id'  => (int)$row->id,
+                        'product_sku' => $productSku !== '' ? $productSku : (string)($row->sku ?? ''),
+                    ];
+                }
+            }
+            if ($productName !== '') {
+                $row = $db->table('products')
+                    ->select('products.id, products.sku')
+                    ->join('product_details', 'product_details.product_id = products.id', 'inner')
+                    ->where('products.is_deleted', 0)
+                    ->where('products.is_active', 1)
+                    ->where('LOWER(TRIM(product_details.title))', strtolower(trim($productName)))
+                    ->orderBy('products.id', 'ASC')
+                    ->get()
+                    ->getRow();
+                if ($row) {
+                    return [
+                        'product_id'  => (int)$row->id,
+                        'product_sku' => $productSku !== '' ? $productSku : (string)($row->sku ?? ''),
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            // Non-fatal: keep original values if lookup fails
+        }
+        return [
+            'product_id'  => ($productId && $productId > 0) ? $productId : null,
+            'product_sku' => $productSku,
+        ];
+    }
+
+    /**
+     * Authorize server-to-server caller via shared API key or Bearer user token.
+     */
+    private function isAuthorizedServerCaller(): bool
+    {
+        if (!empty($this->getAuthUser())) {
+            return true;
+        }
+        $secrets = array_filter([
+            (string)env('CLUB_SHOP_API_SECRET', ''),
+            (string)env('ROBOQUEST_PLATFORM_KEY', ''),
+            (string)env('CRRM_API_SECRET', ''),
+        ]);
+        if (empty($secrets)) {
+            return false;
+        }
+        $authHeader = $this->request->getHeaderLine('Authorization');
+        $bearer = stripos($authHeader, 'Bearer ') === 0 ? trim(substr($authHeader, 7)) : '';
+        $provided = trim((string)(
+            $this->request->getHeaderLine('X-API-SECRET')
+            ?: $this->request->getHeaderLine('X-RoboQuest-Platform-Key')
+            ?: $bearer
+        ));
+        if ($provided === '') {
+            return false;
+        }
+        foreach ($secrets as $secret) {
+            if (hash_equals($secret, $provided)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ----------------------------------------------------------------
+    // POST /api/pos/paid-products
+    // Returns distinct paid product_id / product_sku lines for the given emails
+    // across both regular checkout orders (orders + order_items) and POS orders (pos_orders).
+    // ----------------------------------------------------------------
+    public function posPaidProducts()
+    {
+        if (!$this->isAuthorizedServerCaller()) {
+            return $this->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
+        }
+
+        $body = $this->request->getJSON(true) ?? [];
+        $rawEmails = $body['emails'] ?? (!empty($body['email']) ? [$body['email']] : []);
+        $emails = array_values(array_unique(array_filter(array_map(
+            fn($e) => strtolower(trim((string)$e)),
+            is_array($rawEmails) ? $rawEmails : []
+        ))));
+
+        if (empty($emails)) {
+            return $this->json(['status' => 'success', 'lines' => []]);
+        }
+
+        $db = \Config\Database::connect();
+        $seen = [];
+        $lines = [];
+        $addLine = function (?int $pid, string $sku) use (&$seen, &$lines) {
+            $pid = ($pid && $pid > 0) ? $pid : null;
+            $sku = trim($sku);
+            if ($pid === null && $sku === '') {
+                return;
+            }
+            $key = ($pid ?? '') . '|' . strtolower($sku);
+            if (isset($seen[$key])) {
+                return;
+            }
+            $seen[$key] = true;
+            $lines[] = [
+                'product_id'  => $pid,
+                'product_sku' => $sku !== '' ? $sku : null,
+            ];
+        };
+
+        // 1. Regular Club Shop checkout orders
+        $buyers = $db->table('users')
+            ->select('id')
+            ->whereIn('LOWER(email)', $emails)
+            ->where('email_status', 1)
+            ->where('banned', 0)
+            ->get()
+            ->getResult();
+
+        if (!empty($buyers)) {
+            $buyerIds = array_map(fn($b) => (int)$b->id, $buyers);
+            $orderLines = $db->table('order_items')
+                ->select('order_items.product_id, order_items.product_sku')
+                ->join('orders', 'orders.id = order_items.order_id')
+                ->whereIn('orders.buyer_id', $buyerIds)
+                ->where('orders.payment_status', 'payment_received')
+                ->groupStart()
+                    ->where('order_items.order_status', null)
+                    ->orWhereNotIn('order_items.order_status', ['cancelled', 'refund_approved'])
+                ->groupEnd()
+                ->distinct()
+                ->get()
+                ->getResult();
+            foreach ($orderLines as $ol) {
+                $addLine(isset($ol->product_id) ? (int)$ol->product_id : null, (string)($ol->product_sku ?? ''));
+            }
+        }
+
+        // 2. POS orders created via LeadDemo CRM (status = 1 => fully paid)
+        $posOrders = $db->table('pos_orders')
+            ->select('items')
+            ->whereIn('LOWER(customer_email)', $emails)
+            ->where('status', 1)
+            ->get()
+            ->getResult();
+
+        foreach ($posOrders as $po) {
+            $items = json_decode((string)($po->items ?? '[]'), true);
+            if (!is_array($items)) {
+                continue;
+            }
+            foreach ($items as $it) {
+                if (!is_array($it)) {
+                    continue;
+                }
+                $pid = isset($it['product_id']) && is_numeric($it['product_id']) ? (int)$it['product_id'] : null;
+                $sku = trim((string)($it['product_sku'] ?? $it['sku'] ?? ''));
+                $name = trim((string)($it['product_name'] ?? ''));
+                if (($pid === null || $sku === '') && $name !== '') {
+                    $ref = $this->resolveProductRef($db, $pid, $sku, $name);
+                    $pid = $ref['product_id'];
+                    $sku = $ref['product_sku'];
+                }
+                $addLine($pid, $sku);
+            }
+        }
+
+        return $this->json([
+            'status' => 'success',
+            'lines'  => $lines,
+        ]);
     }
 
     // ----------------------------------------------------------------
