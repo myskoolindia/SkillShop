@@ -791,10 +791,12 @@
              style="display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:10px;background:#f4742b;color:#fff;font-size:13px;font-weight:700;text-decoration:none;transition:all .2s;white-space:nowrap;">
             <i class="fa-solid fa-sliders" style="font-size:11px;"></i> Customise This Lab
           </a>
+          @if(($setting->composite_lab_proposal_status ?? 'active') == 'active')
           <a id="" href="#cta-section"
              style="display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:700;text-decoration:none;transition:all .2s;white-space:nowrap;">
             <i class="fa-solid fa-file-lines" style="font-size:11px;"></i> Request Proposal
           </a>
+          @endif
         </div>
       </div>
 
@@ -1194,10 +1196,12 @@
                 <i class="fa-solid fa-file-pdf text-lg text-rose-400"></i>
                 <span>View Proposal</span>
               </a>
+              @if(($setting->composite_lab_purchase_status ?? 'active') == 'active')
               <a id="planBuyBtn" href="#" target="_blank" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-md transition-all" style="display:none;">
                 <i class="fa-solid fa-cart-shopping text-lg"></i>
                 <span>Buy Now</span>
               </a>
+              @endif
               <a id="planWaBtn" href="#" target="_blank" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all" style="display:none;">
                 <i class="fa-brands fa-whatsapp text-lg"></i>
                 <span>Send to WhatsApp</span>

@@ -7,12 +7,14 @@
             </button>
             <div id="sks-customise-menu"
                  style="display:none;position:absolute;right:0;bottom:calc(100% + 8px);min-width:230px;background:#fff;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);overflow:hidden;z-index:50;">
+              @if(($setting->skillvation_lab_purchase_status ?? 'active') == 'active')
               <a id="sks-opt-cart" href="{{ url('/sso/shop') }}?target=%2Fskillvation-cart"
                  style="display:flex;align-items:center;gap:10px;padding:13px 16px;color:#0b2545;font-size:13px;font-weight:600;text-decoration:none;border-bottom:1px solid #eef1f6;transition:background .15s;"
                  onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#fff'">
                 <i class="fa-solid fa-cart-shopping" style="color:#f4742b;width:16px;"></i>
                 <span>Buy Standard Skillvation Lab</span>
               </a>
+              @endif
               <a id="sks-opt-design" href="#dml-modal" role="button"
                  style="display:flex;align-items:center;gap:10px;padding:13px 16px;color:#0b2545;font-size:13px;font-weight:600;text-decoration:none;transition:background .15s;cursor:pointer;"
                  onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#fff'">

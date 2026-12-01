@@ -681,7 +681,9 @@ $ic = $planIcons[$planKey]   ?? 'fa-cube';
                                             <?php endif;
                                         endif; ?>
                                     </div>
+                                    <?php endif; ?>
 
+                                    <?php if ($allowLabProposal): ?>
                                     <!-- 2. Secondary Action: Request Detailed Proposal to Email -->
                                     <div class="row-custom <?= $hideCheckoutOnPage ? 'm-t-20' : 'm-t-5'; ?> m-b-15">
                                         <style>
@@ -824,6 +826,7 @@ $ic = $planIcons[$planKey]   ?? 'fa-cube';
                                         });
                                     }
                                     </script>
+                                    <?php endif; ?>
 
                                     <div class="clearfix"></div>
 

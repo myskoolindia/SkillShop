@@ -1,7 +1,7 @@
 @extends('frontend.home-four.layouts.master')
 
-@section('meta_title', 'Basic Composite Skill Lab | CBSE-Aligned & School-Ready | Skillvation')
-@section('meta_description', 'CBSE-aligned Basic Composite Skill Lab for schools. Complete setup with lab infrastructure, tools, equipment, and PROJECTS AND DIY KITS  resources aligned with NEP 2020 and CBSE Circular Skill-75/2024.')
+@section('meta_title', 'Composite Skill Lab | CBSE-Aligned & School-Ready | Skillvation')
+@section('meta_description', 'CBSE-aligned Composite Skill Lab for schools: With Lab Infra and Without Lab Infra options. Complete setup with tools, equipment, curriculum and DIY kits aligned with NEP 2020 and CBSE Circular Skill-75/2024.')
 
 @push('styles')
 <style>
@@ -990,25 +990,22 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
     {{-- Quick Jump Navigation Pills --}}
-    <!-- <div style="display:flex;justify-content:center;gap:12px;margin:0 auto 32px;flex-wrap:wrap;">
-      <a href="#skill-sectors-section" style="display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:24px;background:#eff6ff;color:#1e40af;font-size:13px;font-weight:700;border:1px solid #bfdbfe;text-decoration:none;transition:all .2s;">
-        <i class="fa-solid fa-cube text-blue-600"></i> Composite Skill Lab Basic
+    <div style="display:flex;justify-content:center;gap:12px;margin:0 auto 32px;flex-wrap:wrap;">
+      <a href="#skill-sectors-section" style="display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:24px;background:#eff6ff;color:#1e40af;font-size:13px;font-weight:700;border:1px solid #bfdbfe;text-decoration:none;transition:all .2s;box-shadow:0 2px 8px rgba(30,64,175,0.08);">
+        <i class="fa-solid fa-boxes-stacked text-blue-600"></i> Composite Skill Lab (With Lab Infra)
       </a>
-      <a href="#skill-sectors-section-advance" style="display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:24px;background:#f0fdf4;color:#047857;font-size:13px;font-weight:700;border:1px solid #a7f3d0;text-decoration:none;transition:all .2s;">
-        <i class="fa-solid fa-layer-group text-emerald-600"></i> Composite Skill Lab Advance
+      <a href="#skill-sectors-section-advance" style="display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:24px;background:#f0fdf4;color:#047857;font-size:13px;font-weight:700;border:1px solid #a7f3d0;text-decoration:none;transition:all .2s;box-shadow:0 2px 8px rgba(4,120,87,0.08);">
+        <i class="fa-solid fa-microchip text-emerald-600"></i> Composite Skill Lab (Without Lab Infra)
       </a>
-      <a href="javascript:void(0);" role="button" class="btn-trigger-dml" data-source="labs/composite-skill-basic" data-reference="composite-skill-basic" style="display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:24px;background:#fff7ed;color:#c2410c;font-size:13px;font-weight:700;border:1px solid #fed7aa;text-decoration:none;transition:all .2s;cursor:pointer;">
-        <i class="fa-solid fa-pen-ruler text-orange-500"></i> Design My Lab
-      </a>
-    </div> -->
+    </div>
 
     <div class="text-center max-w-2xl mx-auto mb-12">
       <!-- <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-navy/10 text-brand-navy text-xs font-bold uppercase tracking-wider mb-3">
-        Basic Package
+        With Lab Infra
       </div> -->
       <h2 id="sks-heading" class="text-2xl sm:text-3xl font-extrabold text-brand-navy leading-tight"></h2>
       <!-- <p class="mt-3 text-slate-500 text-sm sm:text-base">
-        Browse the curated equipment, activity items, and consumable resources included in the Composite Skill Lab Basic Package.
+        Browse the curated equipment, activity items, and consumable resources included in the Composite Skill Lab (With Lab Infra).
       </p> -->
     </div>
 
@@ -1084,16 +1081,20 @@
             <i class="fa-solid fa-file-lines" style="font-size:11px;"></i> Request Proposal
           </a> -->
           {{-- Two direct action buttons: Buy Skill Lab (→ Basic cart) + Request for Proposal --}}
+          @if(($setting->composite_lab_purchase_status ?? 'active') == 'active')
           <a href="{{ auth()->check() ? url('/sso/shop') . '?target=%2Fbasic-cart' : route('login', ['redirect' => url('/sso/shop') . '?target=%2Fbasic-cart', 'tab' => 'otp']) }}"
              style="display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:10px;background:#f4742b;color:#fff;font-size:13px;font-weight:700;border:none;text-decoration:none;cursor:pointer;transition:all .2s;white-space:nowrap;">
             <i class="fa-solid fa-cart-shopping" style="font-size:11px;"></i> Buy Skill Lab
           </a>
-          <a id="sks-request-proposal-btn" href="{{ auth()->check() ? '#cta-section' : route('login', ['redirect' => url()->current() . '#cta-section?package=basic', 'tab' => 'otp']) }}"
-             data-package="basic"
-             onclick="@if(auth()->check()) if(window.setEnquiryPackage){window.setEnquiryPackage('basic');} @endif"
+          @endif
+          @if(($setting->composite_lab_proposal_status ?? 'active') == 'active')
+          <a id="sks-request-proposal-btn" href="{{ auth()->check() ? '#cta-section' : route('login', ['redirect' => url()->current() . '#cta-section?package=with-infra', 'tab' => 'otp']) }}"
+             data-package="with-infra"
+             onclick="@if(auth()->check()) if(window.setEnquiryPackage){window.setEnquiryPackage('with-infra');} @endif"
              style="display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:700;text-decoration:none;transition:all .2s;white-space:nowrap;">
             <i class="fa-solid fa-file-lines" style="font-size:11px;"></i> Request for Proposal
           </a>
+          @endif
 
         </div>
       </div>
@@ -1131,31 +1132,28 @@
 </section>
 
 {{-- =====================================================================
-     7B. DYNAMIC KIT EXPLORER (Advance Package - cbse-composite-skill-lab-advanced-72)
+     7B. DYNAMIC KIT EXPLORER (Without Lab Infra - cbse-composite-skill-lab-advanced-72)
      ===================================================================== --}}
 <section class="py-16 lg:py-10 bg-slate-50 border-t border-slate-200" id="skill-sectors-section-advance">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
     {{-- Quick Jump Navigation Pills --}}
-    <!-- <div style="display:flex;justify-content:center;gap:12px;margin:0 auto 32px;flex-wrap:wrap;">
-      <a href="#skill-sectors-section" style="display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:24px;background:#eff6ff;color:#1e40af;font-size:13px;font-weight:700;border:1px solid #bfdbfe;text-decoration:none;transition:all .2s;">
-        <i class="fa-solid fa-cube text-blue-600"></i> Composite Skill Lab Basic
+    <div style="display:flex;justify-content:center;gap:12px;margin:0 auto 32px;flex-wrap:wrap;">
+      <a href="#skill-sectors-section" style="display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:24px;background:#eff6ff;color:#1e40af;font-size:13px;font-weight:700;border:1px solid #bfdbfe;text-decoration:none;transition:all .2s;box-shadow:0 2px 8px rgba(30,64,175,0.08);">
+        <i class="fa-solid fa-boxes-stacked text-blue-600"></i> Composite Skill Lab (With Lab Infra)
       </a>
-      <a href="#skill-sectors-section-advance" style="display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:24px;background:#f0fdf4;color:#047857;font-size:13px;font-weight:700;border:1px solid #a7f3d0;text-decoration:none;transition:all .2s;">
-        <i class="fa-solid fa-layer-group text-emerald-600"></i> Composite Skill Lab Advance
+      <a href="#skill-sectors-section-advance" style="display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:24px;background:#f0fdf4;color:#047857;font-size:13px;font-weight:700;border:1px solid #a7f3d0;text-decoration:none;transition:all .2s;box-shadow:0 2px 8px rgba(4,120,87,0.08);">
+        <i class="fa-solid fa-microchip text-emerald-600"></i> Composite Skill Lab (Without Lab Infra)
       </a>
-      <a href="javascript:void(0);" role="button" class="btn-trigger-dml" data-source="labs/composite-skill-basic" data-reference="composite-skill-advance" style="display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:24px;background:#fff7ed;color:#c2410c;font-size:13px;font-weight:700;border:1px solid #fed7aa;text-decoration:none;transition:all .2s;cursor:pointer;">
-        <i class="fa-solid fa-pen-ruler text-orange-500"></i> Design My Lab
-      </a>
-    </div> -->
+    </div>
 
     <div class="text-center max-w-2xl mx-auto mb-12">
       <!-- <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-600/10 text-emerald-700 text-xs font-bold uppercase tracking-wider mb-3">
-        Advance Package
+        Without Lab Infra
       </div> -->
       <h2 id="sks-adv-heading" class="text-2xl sm:text-3xl font-extrabold text-brand-navy leading-tight"></h2>
       <!-- <p class="mt-3 text-slate-500 text-sm sm:text-base">
-        Browse the curated equipment, activity items, and consumable resources included in the Composite Skill Lab Advance Package.
+        Browse the curated equipment, activity items, and consumable resources included in the Composite Skill Lab (Without Lab Infra).
       </p> -->
     </div>
 
@@ -1163,14 +1161,14 @@
     <div id="sks-adv-loading" class="text-center py-16">
       <div class="inline-flex items-center gap-3 text-brand-navy font-medium text-sm">
         <i class="fa-solid fa-circle-notch fa-spin text-xl text-brand-orange"></i>
-        <span>Loading advance kit inventory details…</span>
+        <span>Loading kit inventory details…</span>
       </div>
     </div>
 
     {{-- Error State --}}
     <div id="sks-adv-error" class="hidden max-w-md mx-auto bg-red-50 border border-red-200 text-red-700 rounded-2xl p-6 text-center">
       <i class="fa-solid fa-triangle-exclamation text-2xl mb-2 text-red-400"></i>
-      <p class="text-sm font-medium">Unable to load advance kit details at this moment. Please refresh the page.</p>
+      <p class="text-sm font-medium">Unable to load kit details at this moment. Please refresh the page.</p>
     </div>
 
     {{-- Dynamic Cards Container --}}
@@ -1211,23 +1209,27 @@
               </a>
             </div>
           </div>
-          <a id="sks-adv-request-proposal-btn" href="{{ auth()->check() ? '#cta-section' : route('login', ['redirect' => url()->current() . '#cta-section?package=advance', 'tab' => 'otp']) }}"
-             data-package="advance"
-             onclick="@if(auth()->check()) if(window.setEnquiryPackage){window.setEnquiryPackage('advance');} @endif"
+          <a id="sks-adv-request-proposal-btn" href="{{ auth()->check() ? '#cta-section' : route('login', ['redirect' => url()->current() . '#cta-section?package=without-infra', 'tab' => 'otp']) }}"
+             data-package="without-infra"
+             onclick="@if(auth()->check()) if(window.setEnquiryPackage){window.setEnquiryPackage('without-infra');} @endif"
              style="display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:700;text-decoration:none;transition:all .2s;white-space:nowrap;">
             <i class="fa-solid fa-file-lines" style="font-size:11px;"></i> Request Proposal
           </a> -->
           {{-- Two direct action buttons: Buy Skill Lab (→ Advance cart) + Request for Proposal --}}
+          @if(($setting->composite_lab_purchase_status ?? 'active') == 'active')
           <a href="{{ auth()->check() ? url('/sso/shop') . '?target=%2Fadvance-cart' : route('login', ['redirect' => url('/sso/shop') . '?target=%2Fadvance-cart', 'tab' => 'otp']) }}"
              style="display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:10px;background:#f4742b;color:#fff;font-size:13px;font-weight:700;border:none;text-decoration:none;cursor:pointer;transition:all .2s;white-space:nowrap;">
             <i class="fa-solid fa-cart-shopping" style="font-size:11px;"></i> Buy Skill Lab
           </a>
-          <a id="sks-adv-request-proposal-btn" href="{{ auth()->check() ? '#cta-section' : route('login', ['redirect' => url()->current() . '#cta-section?package=advance', 'tab' => 'otp']) }}"
-             data-package="advance"
-             onclick="@if(auth()->check()) if(window.setEnquiryPackage){window.setEnquiryPackage('advance');} @endif"
+          @endif
+          @if(($setting->composite_lab_proposal_status ?? 'active') == 'active')
+          <a id="sks-adv-request-proposal-btn" href="{{ auth()->check() ? '#cta-section' : route('login', ['redirect' => url()->current() . '#cta-section?package=without-infra', 'tab' => 'otp']) }}"
+             data-package="without-infra"
+             onclick="@if(auth()->check()) if(window.setEnquiryPackage){window.setEnquiryPackage('without-infra');} @endif"
              style="display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:10px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:700;text-decoration:none;transition:all .2s;white-space:nowrap;">
             <i class="fa-solid fa-file-lines" style="font-size:11px;"></i> Request for Proposal
           </a>
+          @endif
 
         </div>
       </div>
@@ -1408,7 +1410,7 @@
         </h2>
 
         <p class="text-base sm:text-lg text-slate-700 leading-relaxed font-medium">
-          The <strong class="text-brand-navy">Skillvation Basic Composite Skill Lab</strong> provides schools with a structured foundation for implementing hands-on skill education while addressing the infrastructure and equipment expectations associated with the CBSE Composite Skill Lab requirement.
+          The <strong class="text-brand-navy">Skillvation Composite Skill Lab</strong> provides schools with a structured foundation for implementing hands-on skill education while addressing the infrastructure and equipment expectations associated with the CBSE Composite Skill Lab requirement.
         </p>
 
         <div class="p-5 rounded-2xl bg-brand-navy text-white space-y-2 shadow-lg">
@@ -1448,7 +1450,7 @@
               <h3 class="text-xl font-black text-brand-navy">Get Your Skill Lab Proposal</h3>
               <div id="planSelectedPackageBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-xs font-bold text-brand-orange">
                 <i class="fa-solid fa-cube text-[11px]"></i>
-                <span id="planSelectedPackageText">Composite Skill Lab Basic Package</span>
+                <span id="planSelectedPackageText">Composite Skill Lab (With Lab Infra)</span>
               </div>
             </div>
             <p class="text-xs text-slate-500 mt-1">
@@ -1490,7 +1492,7 @@
               </div>
             </div>
 
-            <form class="space-y-4" id="planEnquiryForm" data-source="composite-skill-lab-basic" data-title="Composite Skill Lab Basic Package">
+            <form class="space-y-4" id="planEnquiryForm" data-source="composite-skill-lab-with-infra" data-title="Composite Skill Lab (With Lab Infra)">
               <input type="hidden" name="source"       id="planSource">
               <input type="hidden" name="course_title" id="planTitle">
               <input type="hidden" name="quotation"    id="planQuotation">
@@ -1569,7 +1571,7 @@
               <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-2">
                 <div>
                   <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Requested Package</div>
-                  <div id="planSuccessPackage" class="font-extrabold text-brand-navy text-sm">Composite Skill Lab Basic Package</div>
+                  <div id="planSuccessPackage" class="font-extrabold text-brand-navy text-sm">Composite Skill Lab (With Lab Infra)</div>
                 </div>
                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">
                   <i class="fa-solid fa-circle-check text-[10px] mr-1"></i> Generated
@@ -1590,10 +1592,12 @@
                 <i class="fa-solid fa-file-pdf text-lg text-rose-400"></i>
                 <span>View Proposal</span>
               </a>
+              @if(($setting->composite_lab_purchase_status ?? 'active') == 'active')
               <a id="planBuyBtn" href="#" target="_blank" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-md transition-all" style="display:none;">
                 <i class="fa-solid fa-cart-shopping text-lg"></i>
                 <span>Buy Now</span>
               </a>
+              @endif
               <a id="planWaBtn" href="#" target="_blank" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all" style="display:none;">
                 <i class="fa-brands fa-whatsapp text-lg"></i>
                 <span>Send to WhatsApp</span>
@@ -1620,7 +1624,7 @@
       <h2 class="text-3xl sm:text-4xl font-extrabold text-brand-navy">
         Questions school management usually ask
       </h2>
-      <p class="text-slate-500 text-sm max-w-2xl mx-auto">Everything you need to know about setup, CBSE affiliation guidelines, and the Basic package.</p>
+      <p class="text-slate-500 text-sm max-w-2xl mx-auto">Everything you need to know about setup, CBSE affiliation guidelines, and our Composite Skill Lab solutions.</p>
     </div>
 
     <div class="vl-faq-carousel" id="faqCarousel">
@@ -1639,13 +1643,12 @@
             <div class="vl-faq-card__a">CBSE and NEP 2020 guidelines strongly emphasize setting up Composite Skill Labs for 21st-century skill education. Skillvation ensures your lab satisfies all affiliation inspection norms.</div>
           </div>
           <div class="vl-faq-card">
-            <div class="vl-faq-card__q">What lab tiers does Skillvation offer?</div>
+            <div class="vl-faq-card__q">What Composite Skill Lab products does Skillvation offer?</div>
             <div class="vl-faq-card__divider"></div>
             <div class="vl-faq-card__a">
               <ul>
-                <li><strong>Basic:</strong> Core infrastructure, robotics &amp; coding tools.</li>
-                <li><strong>Advance:</strong> Expanded composite layout with AI &amp; IoT stations.</li>
-                <li><strong>Premium:</strong> Dual labs with advanced robotics, 3D printing &amp; dedicated support.</li>
+                <li><strong>Composite Skill Lab (With Lab Infra):</strong> Complete turnkey setup including lab room physical infrastructure &amp; furniture (workstations, storage, teacher demo area) plus all equipment, tools, materials, and DIY activity kits.</li>
+                <li><strong>Composite Skill Lab (Without Lab Infra):</strong> For schools with existing lab space and tables, providing all required equipment, tools, materials, kits, curriculum lesson plans, and teacher training.</li>
               </ul>
             </div>
           </div>
@@ -1656,9 +1659,9 @@
       <div class="vl-faq-slide">
         <div class="vl-faq-grid">
           <div class="vl-faq-card">
-            <div class="vl-faq-card__q">What is included in the Skillvation Basic Package?</div>
+            <div class="vl-faq-card__q">What is included in Composite Skill Lab (With Lab Infra)?</div>
             <div class="vl-faq-card__divider"></div>
-            <div class="vl-faq-card__a">The Basic Package includes core lab infrastructure &amp; furniture, essential multi-domain tools &amp; equipment, student activity kits and materials, teacher demonstration resources, project-based learning guides, and organized storage.</div>
+            <div class="vl-faq-card__a">The With Lab Infra option includes turnkey lab infrastructure &amp; furniture, essential multi-domain tools &amp; equipment, student activity kits and materials, teacher demonstration resources, project-based learning guides, and organized storage.</div>
           </div>
           <div class="vl-faq-card">
             <div class="vl-faq-card__q">What are the lab space options allowed by CBSE?</div>
@@ -1666,9 +1669,9 @@
             <div class="vl-faq-card__a">CBSE allows two configurations: (1) One single Composite Skill Lab of 600 sq. ft. for Classes VI–XII, or (2) Two separate labs of 400 sq. ft. each — one for Classes VI–X and one for Classes XI–XII.</div>
           </div>
           <div class="vl-faq-card">
-            <div class="vl-faq-card__q">How does the Basic Package support skill domains?</div>
+            <div class="vl-faq-card__q">Can we choose Without Lab Infra if our school already has lab furniture?</div>
             <div class="vl-faq-card__divider"></div>
-            <div class="vl-faq-card__a">The setup supports all three core forms of work defined by CBSE/NCF-SE: Life Forms (food, health, herbal skills), Materials &amp; Machines (coding, robotics, pottery, crafts, media), and Human Services (finance, retail, tourism, communications).</div>
+            <div class="vl-faq-card__a">Yes, absolutely. The Composite Skill Lab (Without Lab Infra) option is designed specifically for schools that already have an available room with worktables and electrical points, delivering all CBSE-aligned tools, equipment, materials, and lesson plans without duplicating infrastructure.</div>
           </div>
         </div>
       </div>
@@ -1687,9 +1690,9 @@
             <div class="vl-faq-card__a">Yes, absolutely. We customize furniture layout, computer stations, safety provisions, and project kit quantities according to your exact room size and student batch counts.</div>
           </div>
           <div class="vl-faq-card">
-            <div class="vl-faq-card__q">Can we upgrade or customize the Basic Package later?</div>
+            <div class="vl-faq-card__q">Can we expand or add additional modules later?</div>
             <div class="vl-faq-card__divider"></div>
-            <div class="vl-faq-card__a">Yes, the Basic Package is modular and scalable. Schools can start with the foundational setup and seamlessly add advanced equipment, AI/Robotics modules, or specialized vocation kits over time.</div>
+            <div class="vl-faq-card__a">Yes, our Composite Skill Lab solutions are completely modular. Whether your school selects With Lab Infra or Without Lab Infra, you can easily expand with additional kits, consumables, and advanced vocational modules as your program evolves.</div>
           </div>
         </div>
       </div>
@@ -1750,15 +1753,15 @@
 
   if (!form) return;
 
-  // Active package state: 'basic' | 'advance'
-  window._currentEnquiryPackage = 'basic';
+  // Active package state: 'with-infra' | 'without-infra' (aliases 'basic' | 'advance')
+  window._currentEnquiryPackage = 'with-infra';
 
   window.setEnquiryPackage = function (pkgKey) {
-    var isAdv = (pkgKey === 'advance');
-    window._currentEnquiryPackage = isAdv ? 'advance' : 'basic';
+    var isWithoutInfra = (pkgKey === 'without-infra' || pkgKey === 'advance');
+    window._currentEnquiryPackage = isWithoutInfra ? 'without-infra' : 'with-infra';
 
-    var title = isAdv ? 'Composite Skill Lab Advance Package' : 'Composite Skill Lab Basic Package';
-    var source = isAdv ? 'composite-skill-lab-advance' : 'composite-skill-lab-basic';
+    var title = isWithoutInfra ? 'Composite Skill Lab (Without Lab Infra)' : 'Composite Skill Lab (With Lab Infra)';
+    var source = isWithoutInfra ? 'composite-skill-lab-without-infra' : 'composite-skill-lab-with-infra';
 
     if (srcEl) srcEl.value = source;
     if (ttlEl) ttlEl.value = title;
@@ -1778,14 +1781,14 @@
   };
 
   // Populate hidden fields from initial data attributes or active package
-  if (srcEl) srcEl.value = form.dataset.source  || 'composite-skill-lab-basic';
-  if (ttlEl) ttlEl.value = form.dataset.title   || 'Composite Skill Lab Basic Package';
+  if (srcEl) srcEl.value = form.dataset.source  || 'composite-skill-lab-with-infra';
+  if (ttlEl) ttlEl.value = form.dataset.title   || 'Composite Skill Lab (With Lab Infra)';
 
   // Check URL query param or hash on load
   try {
     var sp = new URLSearchParams(window.location.search);
-    if (sp.get('package') === 'advance' || window.location.hash.indexOf('package=advance') !== -1) {
-      window.setEnquiryPackage('advance');
+    if (sp.get('package') === 'without-infra' || sp.get('package') === 'advance' || window.location.hash.indexOf('package=without-infra') !== -1 || window.location.hash.indexOf('package=advance') !== -1) {
+      window.setEnquiryPackage('without-infra');
     }
   } catch(e){}
 
@@ -1794,8 +1797,8 @@
 
     // ── Build quotation from loaded bundle components ──────────
     var quotEl = document.getElementById('planQuotation');
-    var isAdv = (window._currentEnquiryPackage === 'advance');
-    var compSource = (isAdv && window._sksAdvComponents && window._sksAdvComponents.length)
+    var isWithoutInfra = (window._currentEnquiryPackage === 'without-infra' || window._currentEnquiryPackage === 'advance');
+    var compSource = (isWithoutInfra && window._sksAdvComponents && window._sksAdvComponents.length)
       ? window._sksAdvComponents
       : window._sksComponents;
 
@@ -1838,7 +1841,7 @@
       success.style.display = 'block';
 
       // Populate Proposal Summary
-      var pkgDisplay = (resp && resp.package) ? resp.package : (isAdv ? 'Composite Skill Lab Advance Package' : 'Composite Skill Lab Basic Package');
+      var pkgDisplay = (resp && resp.package) ? resp.package : (isWithoutInfra ? 'Composite Skill Lab (Without Lab Infra)' : 'Composite Skill Lab (With Lab Infra)');
       var schoolDisplay = (resp && resp.school) ? resp.school : (form.querySelector('[name="school"]') ? form.querySelector('[name="school"]').value : '');
       var totalDisplay = (resp && resp.total) ? resp.total : '';
 
