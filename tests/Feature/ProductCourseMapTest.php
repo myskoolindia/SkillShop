@@ -190,4 +190,18 @@ class ProductCourseMapTest extends TestCase {
         $this->assertTrue($student->fresh()->hasPurchasedCourses(),'a student of a school that bought a lab category');
         $this->assertFalse($this->user('other@lab.test','student')->hasPurchasedCourses(),'nobody else');
     }
+
+    public function test_cross_server_club_shop_api_unlocks_courses_and_lms(): void {
+        config(['services.club_shop.api_url'=>'https://shop.test/api','services.collab.product_course_map_url'=>'https://feed.test/api/course-product-map']);
+        Http::fake([
+            'feed.test/*'=>Http::response(['status'=>'success','data'=>[
+                ['product_id'=>'68','product_sku'=>'BASIC-68','product_title'=>'Basic Skill Lab','courses'=>[['course_id'=>'course:98','course_name'=>'Robotics 101'],['course_id'=>'lms:baking']]],
+            ],'pagination'=>['last_page'=>1]]),
+            'shop.test/api/pos/paid-products'=>Http::response(['status'=>'success','lines'=>[['product_id'=>68,'product_sku'=>'BASIC-68']]],200),
+        ]);
+        $school=$this->user('pos-school@lab.test');$connection=$this->connection($school);
+        $snap=$this->snapshot($connection);
+        $this->assertSame(['lab-course-98'],collect($snap['courses'])->pluck('id')->all());
+        $this->assertSame(['baking'],$snap['unlocks']['school']['lms']);
+    }
 }

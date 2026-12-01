@@ -2,7 +2,7 @@
 namespace App\Services;
 
 use App\Models\{RoboquestConnection, SchoolMember, User};
-use Illuminate\Support\Facades\{Cache, DB, Http, Log};
+use Illuminate\Support\Facades\{Cache, DB, Http, Log, Schema};
 use RuntimeException;
 
 /**
@@ -85,7 +85,7 @@ class ProductCourseMapService
         };
         $lastPage = 1;
         for ($page = 1; $page <= $lastPage; $page++) {
-            $response = Http::acceptJson()->timeout(15)->withOptions(['allow_redirects' => false])
+            $response = Http::acceptJson()->timeout(15)->withOptions(['allow_redirects' => false, 'verify' => !app()->isLocal()])
                 ->get($url, ['page' => $page, 'per_page' => 100]);
             if (!$response->successful()) throw new RuntimeException('Mapper returned HTTP ' . $response->status());
             $payload = $response->json();
@@ -164,13 +164,58 @@ class ProductCourseMapService
         $emails = User::whereIn('id', $portalUserIds)->where('status', 'active')
             ->pluck('email')->filter()->map(fn($email) => mb_strtolower(trim($email)))->unique()->values();
         if ($emails->isEmpty()) return [];
+
+        // Cross-server API mode: query Club Shop over HTTP when CLUB_SHOP_API_BASE_URL is configured.
+        $clubShopApi = trim((string) config('services.club_shop.api_url', ''));
+        if ($clubShopApi !== '') {
+            $secret = (string) (config('services.roboquest.platform_key') ?: config('services.crrm.api_secret', ''));
+            $headers = ['Accept' => 'application/json'];
+            if ($secret !== '') {
+                $headers['X-API-SECRET'] = $secret;
+                $headers['X-RoboQuest-Platform-Key'] = $secret;
+            }
+            $response = Http::timeout(10)->withHeaders($headers)
+                ->post(rtrim($clubShopApi, '/') . '/pos/paid-products', ['emails' => $emails->all()]);
+            if (!$response->successful() || $response->json('status') !== 'success' || !is_array($response->json('lines'))) {
+                throw new RuntimeException('Club Shop paid-products API failed: HTTP ' . $response->status());
+            }
+            return array_map(fn ($row) => (object) [
+                'product_id'  => isset($row['product_id']) ? (int) $row['product_id'] : null,
+                'product_sku' => $row['product_sku'] ?? null,
+            ], $response->json('lines'));
+        }
+
         $shop = DB::connection('clubshop');
+        $lines = [];
         $buyers = $shop->table('users')->whereIn(DB::raw('LOWER(email)'), $emails)->where('email_status', 1)->where('banned', 0)->pluck('id');
-        if ($buyers->isEmpty()) return [];
-        return $shop->table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->whereIn('orders.buyer_id', $buyers)->where('orders.payment_status', 'payment_received')
-            ->where(fn($query) => $query->whereNull('order_items.order_status')->orWhereNotIn('order_items.order_status', ['cancelled', 'refund_approved']))
-            ->select('order_items.product_id', 'order_items.product_sku')->distinct()->get()->all();
+        if (!$buyers->isEmpty()) {
+            $lines = $shop->table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
+                ->whereIn('orders.buyer_id', $buyers)->where('orders.payment_status', 'payment_received')
+                ->where(fn($query) => $query->whereNull('order_items.order_status')->orWhereNotIn('order_items.order_status', ['cancelled', 'refund_approved']))
+                ->select('order_items.product_id', 'order_items.product_sku')->distinct()->get()->all();
+        }
+
+        if (Schema::connection('clubshop')->hasTable('pos_orders')) {
+            $posRows = $shop->table('pos_orders')
+                ->whereIn(DB::raw('LOWER(customer_email)'), $emails)
+                ->where('status', 1)
+                ->select('items')
+                ->get();
+            foreach ($posRows as $po) {
+                $items = json_decode((string) ($po->items ?? '[]'), true);
+                if (!is_array($items)) continue;
+                foreach ($items as $it) {
+                    if (!is_array($it)) continue;
+                    $pid = isset($it['product_id']) && is_numeric($it['product_id']) ? (int) $it['product_id'] : null;
+                    $sku = trim((string) ($it['product_sku'] ?? $it['sku'] ?? ''));
+                    if ($pid !== null || $sku !== '') {
+                        $lines[] = (object) ['product_id' => $pid, 'product_sku' => $sku !== '' ? $sku : null];
+                    }
+                }
+            }
+        }
+
+        return $lines;
     }
 
     /** Mapper product keys these portal users paid for (by product ID, or by SKU for bundles). */

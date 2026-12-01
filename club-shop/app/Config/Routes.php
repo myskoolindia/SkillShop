@@ -60,6 +60,7 @@ $routes->post('api/cart/shipping-methods',         'ApiController::cartShippingM
 $routes->post('api/pos/order-history',             'ApiController::posOrderHistory');
 $routes->post('api/posorders',                     'ApiController::posOrders');
 $routes->post('api/pos/create-order',              'ApiController::posCreateOrder');
+$routes->post('api/pos/paid-products',             'ApiController::posPaidProducts');
 $routes->get('api/pos/order-fulfillment-status',   'ApiController::orderFulfillmentStatus');
 $routes->get('api/seed-sample-bundle',             'ApiController::seedSampleBundle');
 $routes->get('api/lab-orders',                     'ApiController::getLabOrders');
