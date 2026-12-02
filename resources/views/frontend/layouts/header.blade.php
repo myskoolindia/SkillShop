@@ -702,12 +702,10 @@
                                 @if ($lmUser->role == 'vendor')
                                     <ul class="mobile_menu_login d-flex flex-wrap">
                                         <li><a href="{{ route('sso.shop') }}?target=dashboard">{{ __('Vendor Dashboard') }}</a></li>
-                                        <li><a href="javascript:void(0)" class="text-danger logout-btn" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">{{ __('Logout') }}</a></li>
                                     </ul>
                                 @elseif ($lmUser->role == 'instructor')
                                     <ul class="mobile_menu_login d-flex flex-wrap">
                                         <li><a href="{{ route('instructor.dashboard') }}">{{ __('Dashboard') }}</a></li>
-                                        <li><a href="javascript:void(0)" class="text-danger logout-btn" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">{{ __('Logout') }}</a></li>
                                     </ul>
                                 @elseif ($lmUser->role == 'school')
                                     <ul class="mobile_menu_login d-flex flex-wrap">
@@ -715,7 +713,6 @@
                                             <li><a href="{{ route('roboquest.launch') }}">{{ __('Dashboard') }}</a></li>
                                         @endif
                                         <li><a href="{{ route('cart') }}">{{ __('Cart') }}</a></li>
-                                        <li><a href="javascript:void(0)" class="text-danger logout-btn" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">{{ __('Logout') }}</a></li>
                                     </ul>
                                 @else
                                     <ul class="mobile_menu_login d-flex flex-wrap">
@@ -723,7 +720,6 @@
                                             <li><a href="{{ route('roboquest.launch') }}">{{ __('Dashboard') }}</a></li>
                                         @endif
                                         <li><a href="{{ route('cart') }}">{{ __('Cart') }}</a></li>
-                                        <li><a href="javascript:void(0)" class="text-danger logout-btn" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">{{ __('Logout') }}</a></li>
                                     </ul>
                                 @endif
                             @endauth
@@ -758,6 +754,13 @@
                                     </ul>
                                 @endif
                             </div>
+                            @auth
+                                <div style="padding: 16px 25px 0; border-top: 1px solid #f1f5f9; margin-top: 10px;">
+                                    <a href="javascript:void(0)" class="logout-btn" onclick="event.preventDefault(); document.getElementById('logout-form').submit();" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px 14px;border-radius:8px;background:#fef2f2;color:#dc2626;font-size:14px;font-weight:700;text-decoration:none;">
+                                        <i class="fas fa-sign-out-alt"></i> {{ __('Logout') }}
+                                    </a>
+                                </div>
+                            @endauth
                         </nav>
                     </div>
                     <div class="tgmobile__menu-backdrop"></div>

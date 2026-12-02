@@ -296,7 +296,6 @@ endif; ?>
                                 <ul class="mobile_menu_login">
                                     <li><a href="<?= $dashUrl; ?>"><?= trans("dashboard") ?? "Dashboard"; ?></a></li>
                                     <li><a href="<?= generateUrl('cart'); ?>"><?= trans("cart") ?? "Cart"; ?><?= !empty($cartItemCount) ? ' (' . esc($cartItemCount) . ')' : ''; ?></a></li>
-                                    <li><a href="<?= base_url('logout'); ?>" class="text-danger"><?= trans("logout"); ?></a></li>
                                 </ul>
                             <?php endif; ?>
 
@@ -347,6 +346,13 @@ endif; ?>
                                     </li>
                                 <?php endforeach; ?>
                             </ul>
+                            <?php if (authCheck()): ?>
+                                <div style="padding: 16px 25px 0; border-top: 1px solid #f1f5f9; margin-top: 10px;">
+                                    <a href="<?= base_url('logout'); ?>" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px 14px;border-radius:8px;background:#fef2f2;color:#dc2626;font-size:14px;font-weight:700;text-decoration:none;">
+                                        <i class="icon-logout"></i> <?= trans("logout"); ?>
+                                    </a>
+                                </div>
+                            <?php endif; ?>
                         </nav>
                     </div>
                     <div class="tgmobile__menu-backdrop"></div>
