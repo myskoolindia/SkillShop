@@ -108,12 +108,85 @@ $ic = $planIcons[$planKey]   ?? 'fa-cube';
     border-left: none; border-right: none;
     padding: 0 4px !important; color: #1e293b;
 }
+@media (max-width: 991.98px) {
+    .shopping-cart .right {
+        margin-top: 24px !important;
+        padding: 18px 16px !important;
+    }
+}
 @media (max-width: 767.98px) {
-    .shopping-cart .cart-item-card { padding: 14px; }
-    .shopping-cart .cart-item-top-row { flex-direction: column; align-items: flex-start !important; }
+    .shopping-cart,
+    .shopping-cart .left,
+    .shopping-cart .right {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    .shopping-cart .cart-section-title {
+        font-size: 20px !important;
+        margin-bottom: 14px !important;
+    }
+    .shopping-cart .cart-item-card {
+        padding: 14px;
+        margin-bottom: 14px;
+    }
+    .shopping-cart .cart-item-top-row {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 12px !important;
+    }
+    .shopping-cart .cart-item-left {
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        align-items: flex-start !important;
+        gap: 12px !important;
+    }
+    .shopping-cart .cart-item-card .cart-item-image {
+        width: 68px !important;
+    }
+    .shopping-cart .cart-item-card .cart-item-image .product-image-box-sm {
+        width: 68px !important;
+        height: 68px !important;
+    }
+    .shopping-cart .cart-item-card .product-title a {
+        font-size: 14.5px !important;
+        line-height: 1.35;
+        word-break: break-word;
+    }
+    .shopping-cart .cart-item-pricing-row {
+        gap: 6px 12px !important;
+    }
     .shopping-cart .cart-item-card .cart-item-actions-col {
-        width: 100% !important; justify-content: space-between;
-        margin-top: 12px; padding-top: 12px; border-top: 1px dashed #e2e8f0;
+        width: 100% !important;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px !important;
+        margin-top: 4px;
+        padding-top: 12px;
+        border-top: 1px dashed #e2e8f0;
+    }
+    .shopping-cart .bundle-items-container {
+        padding: 10px !important;
+    }
+    .shopping-cart .cart-category-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .shopping-cart .cart-category-table-wrap table {
+        min-width: 520px;
+    }
+    .shopping-cart .cart-discount-coupon {
+        display: flex !important;
+        gap: 8px;
+        width: 100%;
+    }
+    .shopping-cart .cart-discount-coupon input {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .shopping-cart .cart-discount-coupon button {
+        margin-left: 0 !important;
+        flex-shrink: 0;
     }
 }
 .cart-cat-header-toggle:hover {
@@ -159,7 +232,7 @@ $ic = $planIcons[$planKey]   ?? 'fa-cube';
                                                         <?= (!empty($cartItem->is_bundle) && (!empty($cartItem->bundle_categories) || !empty($cartItem->bundle_products))) ? 'border-bottom:1px solid #f1f5f9;' : '' ?>">
 
                                                 <!-- Left: image + metadata -->
-                                                <div class="d-flex align-items-center" style="display:flex; align-items:center; gap:16px; flex:1 1 320px; min-width:0;">
+                                                <div class="d-flex align-items-center cart-item-left" style="display:flex; align-items:center; gap:16px; flex:1 1 320px; min-width:0;">
                                                     <div class="cart-item-image">
                                                         <a href="<?= esc($cartItem->product_url); ?>">
                                                             <div class="product-image-box product-image-box-sm" style="width:80px; height:80px; border-radius:8px; overflow:hidden; border:1px solid #e2e8f0;">

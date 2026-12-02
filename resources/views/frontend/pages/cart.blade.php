@@ -1,6 +1,117 @@
 @extends('frontend.layouts.master')
 @section('meta_title', 'Cart' . ' || ' . $setting->app_name)
 
+@push('styles')
+<style>
+  .cart__area {
+    overflow-x: hidden;
+  }
+
+  .mobile-cart-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+
+  .mobile-cart-thumb {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    display: block;
+  }
+
+  .mobile-cart-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mobile-cart-body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .mobile-cart-title {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    color: #111827;
+    line-height: 1.35;
+    word-break: break-word;
+    margin-bottom: 4px;
+    text-decoration: none;
+  }
+
+  .mobile-cart-price {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1976d2;
+    margin-bottom: 6px;
+  }
+
+  .mobile-cart-remove {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #fee2e2;
+    color: #dc2626 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  .mobile-cart-coupon {
+    padding: 14px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+
+  .mobile-cart-coupon .cart__actions-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .mobile-cart-coupon .cart__actions-form input[type="text"],
+  .mobile-cart-coupon .cart__actions-form button {
+    width: 100% !important;
+    margin: 0 !important;
+  }
+
+  @media (max-width: 991.98px) {
+    .cart__area.section-py-120 {
+      padding: 48px 0;
+    }
+    .cart__collaterals-wrap {
+      margin-top: 24px;
+      padding: 20px 16px;
+    }
+    .cart__collaterals-wrap .btn {
+      width: 100%;
+      text-align: center;
+    }
+  }
+</style>
+@endpush
+
 @section('contents')
     <!-- breadcrumb-area -->
     <x-frontend.breadcrumb :title="__('Cart')" :links="[['url' => route('home'), 'text' => __('Home')], ['url' => route('cart'), 'text' => __('Cart')]]" />
@@ -28,7 +139,41 @@
             @if (Cart::content()->count() > 0)
                 <div class="row">
                     <div class="col-lg-8">
-                        <table class="table cart__table">
+                        <!-- Mobile Cart Cards (< 768px) -->
+                        <div class="d-md-none mobile-cart-list">
+                            @foreach ($products as $product)
+                                <div class="mobile-cart-card">
+                                    <a href="{{ route('course.show', $product->options['slug']) }}" class="mobile-cart-thumb">
+                                        <img src="{{ asset($product->options['image']) }}"
+                                            onerror="this.onerror=null;this.src='{{ asset('frontend/img/courses/course_thumb01.jpg') }}';"
+                                            alt="{{ $product->name }}">
+                                    </a>
+                                    <div class="mobile-cart-body">
+                                        <a href="{{ route('course.show', $product->options['slug']) }}" class="mobile-cart-title">{{ $product->name }}</a>
+                                        <div class="mobile-cart-price">{{ currency($product->price) }}</div>
+                                        @if (in_array($product->id, session()->get('enrollments') ?? []))
+                                            <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d; font-size:11px; font-weight:700; padding:4px 8px; border-radius:6px; display:inline-block; white-space:normal; text-align:left; line-height:1.35;">
+                                                <i class="fa fa-info-circle text-warning"></i> {{ __('Previously Purchased') }} &bull; <span style="font-weight:600; color:#b45309;">{{ __('Repurchasing will extend / renew access') }}</span>
+                                            </span>
+                                        @elseif (in_array($product->id, session()->get('instructor_courses') ?? []))
+                                            <span class="badge bg-warning mt-1">{{ __('Own course') }}</span>
+                                        @endif
+                                    </div>
+                                    <a href="{{ route('remove-cart-item', $product->rowId) }}" class="mobile-cart-remove" aria-label="{{ __('Remove') }}">×</a>
+                                </div>
+                            @endforeach
+
+                            <div class="mobile-cart-coupon">
+                                <form action="{{ route('apply-coupon') }}" class="cart__actions-form coupon-form" method="POST">
+                                    @csrf
+                                    <input type="text" name="coupon" placeholder="{{ __('Coupon code') }}" value="{{ old('coupon', $coupon) }}" autocomplete="off" style="text-transform:uppercase;">
+                                    <button type="submit" class="btn">{{ __('Apply coupon') }}</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Desktop Cart Table (>= 768px) -->
+                        <table class="table cart__table d-none d-md-table">
                             <thead>
                                 <tr>
                                     <th class="product__thumb">&nbsp;</th>
@@ -66,7 +211,7 @@
                                         </td>
                                     </tr>
                                 @endforeach
-                                <tr>
+                                <tr class="cart__actions-row">
                                     <td colspan="6" class="cart__actions">
                                         <form action="{{ route('apply-coupon') }}" class="cart__actions-form coupon-form"
                                             method="POST">
