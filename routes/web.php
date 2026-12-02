@@ -689,22 +689,11 @@ Route::group(['middleware' => 'maintenance.mode'], function () {
             $price = (float)($c['price'] ?? ($matchingLms ? $matchingLms->price : 0));
             $formatted = $price > 0 ? '₹ ' . number_format($price, 0) : 'Free';
 
-            $cType = (string)($c['type'] ?? '');
-            $fallbackCategory = match ($cType) {
-                '8' => 'CBSE Skill',
-                '10' => 'Teacher Training',
-                '5' => 'Teacher Workshop',
-                '6' => 'Online 1:1',
-                '12' => 'Activity Kit',
-                '14' => 'Science Kit',
-                default => 'Skill Course'
-            };
-
-            $catName = $matchingLms?->category?->translation?->name
-                ?? $matchingLms?->category?->name
-                ?? $c['category_name']
+            $catName = $c['category_name']
                 ?? $c['category']
-                ?? $fallbackCategory;
+                ?? $matchingLms?->category?->translation?->name
+                ?? $matchingLms?->category?->name
+                ?? null;
 
             return [
                 'id'                       => $lmsId,
@@ -819,6 +808,14 @@ Route::group(['middleware' => 'maintenance.mode'], function () {
                 if (isset($orderMap[$apiId])) return $orderMap[$apiId];
                 if (isset($orderMap[$lmsId])) return $orderMap[$lmsId];
                 return (int)filter_var($c['title'] ?? '', FILTER_SANITIZE_NUMBER_INT) ?: 99;
+            })->values();
+        }
+
+        $categoryFilter = trim((string) $request->get('category', ''));
+        if ($categoryFilter !== '' && strtolower($categoryFilter) !== 'all') {
+            $courses = $courses->filter(function ($c) use ($categoryFilter) {
+                $cat = strtolower(trim((string) ($c['category_name'] ?? ($c['category'] ?? ''))));
+                return $cat === strtolower($categoryFilter);
             })->values();
         }
 

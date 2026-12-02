@@ -26,7 +26,7 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     
     <!-- Section Header -->
-    <div class="text-center mb-12 space-y-3">
+    <div class="text-center mb-8 space-y-3">
       <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 text-primary text-xs font-bold uppercase tracking-wider">
         {{ $tagline }}
       </div>
@@ -37,6 +37,11 @@
         {{ $carouselSubtitle }}
       </p>
     </div>
+
+    @if(!$isBundle)
+      <!-- Dynamic Category Filter Pills (populated from API) -->
+      <div id="courses-category-filter" class="hidden flex flex-wrap items-center justify-center gap-2 mb-8" role="tablist" aria-label="Filter courses by category"></div>
+    @endif
 
     <!-- Carousel Wrapper -->
     <div class="relative">
@@ -173,6 +178,9 @@ document.addEventListener("DOMContentLoaded", function () {
   const containerEl = document.getElementById('courses-container');
   const prevBtn = document.getElementById('coursePrev');
   const nextBtn = document.getElementById('courseNext');
+  const categoryFilterEl = document.getElementById('courses-category-filter');
+  let allLoadedCourses = [];
+  let selectedCategory = 'all';
 
   function escapeHtml(str) {
     return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -212,6 +220,9 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
+    emptyEl.classList.add('hidden');
+    wrapperEl.classList.remove('hidden');
+
     // Replace container HTML with rendered cards
     containerEl.innerHTML = '';
 
@@ -220,7 +231,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const desc = course.short_description || course.description || '';
       const price = course.formatted_price || ('₹ ' + (course.price || 0));
       const image = course.thumbnail || course.cover_image || course.image || window.APP_CONFIG?.IMAGE_FALLBACK || '{{ asset("designs/img/TTT-1.png") }}';
-      const cat = course.category_name || course.category || 'Skill Course';
+      const cat = course.category_name || course.category || '';
       const courseId = course.lms_id || course.id || '';
       const courseUrl = courseId
         ? `{{ url('/course-detail') }}/${encodeURIComponent(courseId)}`
@@ -234,7 +245,7 @@ document.addEventListener("DOMContentLoaded", function () {
              <span class="px-2.5 py-1 bg-cyan-700/95 backdrop-blur-sm text-white text-[10px] font-extrabold uppercase tracking-wider rounded-full shadow-sm">Part of 5-Grade Package</span>
              <span class="px-2.5 py-1 bg-amber-500/95 backdrop-blur-sm text-white text-[10px] font-extrabold uppercase tracking-wider rounded-full shadow-sm">CAMPS</span>
            </div>`
-        : `<span class="px-2.5 py-1 bg-white/90 backdrop-blur-sm text-primary text-[11px] font-bold rounded-full shadow-sm border border-slate-100">${escapeHtml(cat)}</span>`;
+        : (cat ? `<span class="px-2.5 py-1 bg-white/90 backdrop-blur-sm text-primary text-[11px] font-bold rounded-full shadow-sm border border-slate-100">${escapeHtml(cat)}</span>` : '');
 
       const priceHtml = isBundleMode
         ? `<div>
@@ -296,6 +307,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         return;
       }
+      allLoadedCourses = courses;
+      renderCategoryFilters(courses);
       renderCards(courses);
     })
     .catch(err => {
@@ -305,6 +318,49 @@ document.addEventListener("DOMContentLoaded", function () {
         errorEl.classList.remove('hidden');
       }
     });
+
+  function renderCategoryFilters(courses) {
+    if (!categoryFilterEl || isBundleMode) return;
+    const cats = [];
+    const seen = new Set();
+    courses.forEach(c => {
+      const name = String(c.category_name || c.category || '').trim();
+      if (name && !seen.has(name.toLowerCase())) {
+        seen.add(name.toLowerCase());
+        cats.push(name);
+      }
+    });
+    if (cats.length === 0) {
+      categoryFilterEl.classList.add('hidden');
+      return;
+    }
+
+    const options = ['All', ...cats];
+    categoryFilterEl.innerHTML = '';
+    options.forEach(cat => {
+      const val = cat === 'All' ? 'all' : cat;
+      const active = selectedCategory.toLowerCase() === val.toLowerCase();
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      btn.textContent = cat;
+      btn.className = active
+        ? 'px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-primary text-white shadow-sm transition-all'
+        : 'px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all';
+      btn.addEventListener('click', () => {
+        selectedCategory = val;
+        renderCategoryFilters(allLoadedCourses);
+        const filtered = val === 'all'
+          ? allLoadedCourses
+          : allLoadedCourses.filter(c => String(c.category_name || c.category || '').trim().toLowerCase() === val.toLowerCase());
+        renderCards(filtered);
+        if (containerEl) containerEl.scrollTo({ left: 0, behavior: 'smooth' });
+      });
+      categoryFilterEl.appendChild(btn);
+    });
+    categoryFilterEl.classList.remove('hidden');
+  }
 
   if (prevBtn && nextBtn) {
     prevBtn.addEventListener('click', () => {

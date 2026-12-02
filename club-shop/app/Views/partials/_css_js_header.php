@@ -74,7 +74,7 @@ body { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Seg
     padding: 0 4px;
 }
 .tgmenu__navbar-wrap ul.navigation > li > a {
-    font-size: 15.5px;
+    font-size: 14px;
     font-weight: 500;
     color: #1c1a4a !important;
     padding: 28px 14px;
