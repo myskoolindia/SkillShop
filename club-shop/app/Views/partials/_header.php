@@ -249,10 +249,13 @@ endif; ?>
                                                 <li><a href="<?= generateUrl('register'); ?>"><?= trans("register") ?? "Sign Up"; ?></a></li>
                                             <?php else: ?>
                                                 <?php
+                                                    $shopAuthUser = user();
+                                                    $shopDisplayName = trim(($shopAuthUser->first_name ?? '') . ' ' . ($shopAuthUser->last_name ?? '')) ?: ($shopAuthUser->username ?? ($shopAuthUser->email ?? 'Account'));
                                                     $userRole = session('roboquest_shop_role');
-                                                    $isVendorUser = isVendor() && (int)user()->role_id === 2 && !in_array($userRole, ['school', 'teacher', 'student'], true);
+                                                    $isVendorUser = isVendor() && (int)$shopAuthUser->role_id === 2 && !in_array($userRole, ['school', 'teacher', 'student'], true);
                                                     $dashUrl = $isVendorUser ? dashboardUrl() : ($userRole === 'school' ? ssoMainUrl('school/dashboard') : ssoMainUrl('roboquest/open'));
                                                 ?>
+                                                <li style="padding:8px 16px;font-size:13px;font-weight:700;color:#161439;border-bottom:1px solid #f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= esc($shopDisplayName); ?></li>
                                                 <li><a href="<?= $dashUrl; ?>" style="color:#1363DF;font-weight:700;"><i class="icon-dashboard mr-1"></i> <?= trans("dashboard") ?? "Dashboard"; ?></a></li>
                                                 <li><a href="<?= generateUrl('cart'); ?>"><i class="icon-cart mr-1"></i> <?= trans("cart") ?? "Cart"; ?><?= !empty($cartItemCount) ? ' (' . esc($cartItemCount) . ')' : ''; ?></a></li>
                                                 <li><a href="<?= base_url('logout'); ?>" class="text-danger"><i class="icon-logout mr-1"></i> <?= trans("logout") ?? "Logout"; ?></a></li>
@@ -261,7 +264,7 @@ endif; ?>
                                     </li>
                                 </ul>
                             </div>
-                            <div class="mobile-nav-toggler" role="button" aria-label="Toggle Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
+                            <div class="mobile-nav-toggler" role="button" aria-label="Toggle Menu"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><circle cx="17.25" cy="17.25" r="3.75"/></svg></div>
                         </nav>
                     </div>
 
@@ -280,10 +283,16 @@ endif; ?>
                                 </ul>
                             <?php else: ?>
                                 <?php
+                                    $shopAuthUser = user();
+                                    $shopDisplayName = trim(($shopAuthUser->first_name ?? '') . ' ' . ($shopAuthUser->last_name ?? '')) ?: ($shopAuthUser->username ?? ($shopAuthUser->email ?? 'Account'));
                                     $userRole = session('roboquest_shop_role');
-                                    $isVendorUser = isVendor() && (int)user()->role_id === 2 && !in_array($userRole, ['school', 'teacher', 'student'], true);
+                                    $isVendorUser = isVendor() && (int)$shopAuthUser->role_id === 2 && !in_array($userRole, ['school', 'teacher', 'student'], true);
                                     $dashUrl = $isVendorUser ? dashboardUrl() : ($userRole === 'school' ? ssoMainUrl('school/dashboard') : ssoMainUrl('roboquest/open'));
                                 ?>
+                                <div style="padding:12px 25px 0;font-size:14px;font-weight:700;color:#161439;display:flex;align-items:center;gap:8px;">
+                                    <i class="icon-user" style="color:#1363DF;"></i>
+                                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><?= esc($shopDisplayName); ?></span>
+                                </div>
                                 <ul class="mobile_menu_login">
                                     <li><a href="<?= $dashUrl; ?>"><?= trans("dashboard") ?? "Dashboard"; ?></a></li>
                                     <li><a href="<?= generateUrl('cart'); ?>"><?= trans("cart") ?? "Cart"; ?><?= !empty($cartItemCount) ? ' (' . esc($cartItemCount) . ')' : ''; ?></a></li>

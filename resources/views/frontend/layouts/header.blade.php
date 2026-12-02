@@ -599,6 +599,7 @@
                                                         $lhUser = Auth::guard('web')->user();
                                                         $lhHasPurchased = $lhUser->hasPurchasedCourses();
                                                     @endphp
+                                                    <li style="padding:8px 16px;font-size:13px;font-weight:700;color:#161439;border-bottom:1px solid #f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $lhUser->name ?: $lhUser->email }}</li>
                                                     @if ($lhUser->role == 'instructor')
                                                         <li><a
                                                                 href="{{ route('instructor.dashboard') }}">{{ __('Instructor Dashboard') }}</a>
@@ -641,8 +642,8 @@
                                         alt="{{ config('app.name', 'Skillvation') }}" onerror="this.onerror=null;this.src='{{ asset('designs/img/logo.png') }}';" style="max-height: 40px; width: auto; display: block;"></a>
                             </div>
 
+                            @if (count(allLanguages()?->where('status', 1)) > 1 || count(allCurrencies()?->where('status', 'active')) > 1)
                             <div class="header_language_area d-flex flex-wrap">
-
                                 <ul>
                                     @if (count(allLanguages()?->where('status', 1)) > 1)
                                         <form action="{{ route('set-language') }}"
@@ -682,6 +683,7 @@
                                     @endif
                                 </ul>
                             </div>
+                            @endif
                             @guest
                                 <ul class="mobile_menu_login d-flex flex-wrap">
                                     <li><a href="{{ route('login') }}">{{ __('login') }}</a></li>
@@ -693,6 +695,10 @@
                                     $lmUser = Auth::guard('web')->user();
                                     $lmHasPurchased = $lmUser?->hasPurchasedCourses() ?? false;
                                 @endphp
+                                <div style="padding:12px 25px 0;font-size:14px;font-weight:700;color:#161439;display:flex;align-items:center;gap:8px;">
+                                    <i class="fas fa-user-circle" style="color:#1363DF;"></i>
+                                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $lmUser->name ?: $lmUser->email }}</span>
+                                </div>
                                 @if ($lmUser->role == 'vendor')
                                     <ul class="mobile_menu_login d-flex flex-wrap">
                                         <li><a href="{{ route('sso.shop') }}?target=dashboard">{{ __('Vendor Dashboard') }}</a></li>
