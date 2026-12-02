@@ -149,6 +149,231 @@ Route::group(['middleware' => 'maintenance.mode'], function () {
         return view('frontend.home-four.pages.ttt');
     })->name('ttt');
 
+    Route::get('/skill-to-preschool', function () {
+        return view('frontend.home-four.pages.skill-to-preschool');
+    })->name('skill2preschool');
+
+    Route::get('/activitylms/{id}', function ($id) {
+        $apiBase    = rtrim(env('APP_API_BASE', 'http://devcollab.local'), '/');
+        $coursesApi = env('APP_API') ?: "{$apiBase}/api/collab-courses";
+        $imageBase  = "{$apiBase}/assets/images/event/cover/";
+        $course     = null;
+        $milestones = [];
+
+        try {
+            $res = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(8)->get($coursesApi);
+            if ($res->successful()) {
+                $list = collect($res->json()['courses']['data'] ?? []);
+                $found = $list->first(fn($c) => (string)($c['id'] ?? '') === (string)$id || (string)($c['slug'] ?? '') === (string)$id);
+                if ($found) {
+                    $cover = (string) ($found['cover_image'] ?? '');
+                    $found['image'] = str_starts_with($cover, 'http') ? $cover : ($cover ? $imageBase . ltrim($cover, '/') : asset('designs/img/preskool/activity.jpeg'));
+                    $course = $found;
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        $courseId = $course['id'] ?? $id;
+
+        try {
+            $mRes = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(8)->get('https://nodeapi.pedaskills.com/api/v1/sv/courses/milestones', ['eventId' => $courseId]);
+            if ($mRes->successful()) {
+                $milestones = $mRes->json()['data'] ?? [];
+            }
+        } catch (\Throwable $e) {}
+
+        $localCourse = class_exists('\App\Models\Course')
+            ? \App\Models\Course::with(['reviews.user'])->where('api_course_id', (string)$courseId)->first()
+            : null;
+
+        if (!$course && $localCourse) {
+            $course = [
+                'id'                => $localCourse->api_course_id ?? $localCourse->id,
+                'title'             => $localCourse->title,
+                'slug'              => $localCourse->slug,
+                'short_description' => $localCourse->seo_description ?: strip_tags((string)$localCourse->description),
+                'learningoutcome'   => '',
+                'price'             => (float) $localCourse->price,
+                'tax'               => 0,
+                'tax_type'          => 1,
+                'shipping_charges'  => 0,
+                'lms'               => true,
+                'image'             => $localCourse->thumbnail ? (str_starts_with($localCourse->thumbnail, 'http') ? $localCourse->thumbnail : asset($localCourse->thumbnail)) : asset('designs/img/preskool/activity.jpeg'),
+            ];
+        }
+
+        if (!$course) {
+            abort(404);
+        }
+
+        return view('frontend.home-four.pages.preskool-detail', compact('course', 'milestones', 'localCourse', 'id'));
+    })->name('preskool.detail');
+
+    Route::get('/preskool-course/{id}', function ($id) {
+        return redirect()->route('preskool.detail', ['id' => $id], 301);
+    });
+
+    Route::post('/api/preskool-cart/add', function (\Illuminate\Http\Request $request) {
+        $validated = $request->validate([
+            'course_id' => 'required',
+            'qty'       => 'nullable|integer|min:1|max:999',
+        ]);
+
+        $courseId = (string) $validated['course_id'];
+        $qty      = max(1, (int) ($validated['qty'] ?? 1));
+
+        $course = \App\Models\Course::where('api_course_id', $courseId)
+            ->where('status', 'active')
+            ->first();
+
+        if (!$course) {
+            try {
+                $apiBase    = rtrim(env('APP_API_BASE', 'http://devcollab.local'), '/');
+                $coursesApi = env('APP_API') ?: "{$apiBase}/api/collab-courses";
+                $imageBase  = "{$apiBase}/assets/images/event/cover/";
+                $res = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(8)->get($coursesApi);
+                if ($res->successful()) {
+                    $list = collect($res->json()['courses']['data'] ?? []);
+                    $found = $list->first(fn($c) => (string)($c['id'] ?? '') === $courseId || (string)($c['slug'] ?? '') === $courseId);
+                    if ($found) {
+                        $cover = (string) ($found['cover_image'] ?? '');
+                        $thumb = str_starts_with($cover, 'http') ? $cover : ($cover ? $imageBase . ltrim($cover, '/') : 'designs/img/preskool/activity.jpeg');
+                        $course = \App\Models\Course::create([
+                            'title'           => $found['title'] ?? 'Preschool Course',
+                            'slug'            => \Illuminate\Support\Str::slug($found['slug'] ?? $found['title'] ?? ('preskool-' . $courseId)),
+                            'api_course_id'   => $courseId,
+                            'course_code'     => $found['course_code'] ?? ('pre-' . $courseId),
+                            'price'           => (float) ($found['price'] ?? 0),
+                            'discount'        => 0,
+                            'instructor_id'   => 1,
+                            'category_id'     => 1,
+                            'type'            => 'course',
+                            'thumbnail'       => $thumb,
+                            'description'     => $found['description'] ?? ($found['short_description'] ?? ''),
+                            'seo_description' => strip_tags((string) ($found['short_description'] ?? ($found['description'] ?? ''))),
+                            'status'          => 'active',
+                            'is_approved'     => 'approved',
+                        ]);
+                    }
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Preskool cart sync failed: ' . $e->getMessage());
+            }
+        }
+
+        if (!$course) {
+            return response()->json(['status' => 'error', 'message' => 'Course not found.'], 404);
+        }
+
+        $existing = \Gloudemans\Shoppingcart\Facades\Cart::content()->firstWhere('id', $course->id);
+        if ($existing) {
+            \Gloudemans\Shoppingcart\Facades\Cart::update($existing->rowId, $qty);
+        } else {
+            $price = $course->discount > 0 ? $course->discount : $course->price;
+            \Gloudemans\Shoppingcart\Facades\Cart::add([
+                'id'      => $course->id,
+                'name'    => $course->title,
+                'qty'     => $qty,
+                'price'   => $price,
+                'weight'  => 0,
+                'options' => [
+                    'image'          => $course->thumbnail,
+                    'slug'           => $course->slug,
+                    'real_price'     => $course->price,
+                    'discount_price' => $course->discount,
+                ],
+            ]);
+        }
+
+        return response()->json([
+            'status'       => 'success',
+            'message'      => 'Added to cart!',
+            'checkout_url' => route('checkout.index'),
+            'cart_url'     => route('cart'),
+            'cart_count'   => \Gloudemans\Shoppingcart\Facades\Cart::content()->count(),
+        ]);
+    })->name('api.preskool-cart.add');
+
+    Route::get('/api/preskool-courses', function (\Illuminate\Http\Request $request) {
+        $apiBase   = rtrim(env('APP_API_BASE', 'http://devcollab.local'), '/');
+        $apiUrl    = env('APP_API') ?: "{$apiBase}/api/collab-courses";
+        $imageBase = "{$apiBase}/assets/images/event/cover/";
+
+        try {
+            $response = \Illuminate\Support\Facades\Http::withoutVerifying()->timeout(8)->get($apiUrl);
+            if ($response->successful()) {
+                $payload = $response->json();
+                $courses = collect($payload['courses']['data'] ?? [])
+                    ->filter(fn($c) => (string)($c['type'] ?? '') === '12')
+                    ->values()
+                    ->map(function ($c) use ($imageBase) {
+                        $cover = (string) ($c['cover_image'] ?? '');
+                        $image = $cover
+                            ? (str_starts_with($cover, 'http') ? $cover : $imageBase . ltrim($cover, '/'))
+                            : asset('designs/img/preskool/activity.jpeg');
+                        $outcomes = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) ($c['learningoutcome'] ?? '')))));
+
+                        return [
+                            'id'                => $c['id'] ?? null,
+                            'title'             => $c['title'] ?? ($c['course_name'] ?? 'Preschool Course'),
+                            'slug'              => $c['slug'] ?? null,
+                            'short_description' => strip_tags((string) ($c['short_description'] ?? ($c['description'] ?? ''))),
+                            'learning_outcomes' => $outcomes,
+                            'age_min'           => $c['age_min'] ?? null,
+                            'age_max'           => $c['age_max'] ?? null,
+                            'price'             => (float) ($c['price'] ?? 0),
+                            'lms'               => (bool) ($c['lms'] ?? false),
+                            'image'             => $image,
+                            'course_code'       => $c['course_code'] ?? null,
+                        ];
+                    });
+
+                return response()->json([
+                    'status'  => 'success',
+                    'courses' => $courses->all(),
+                ]);
+            }
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Upstream API returned status ' . $response->status(),
+                'courses' => [],
+            ], 502);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Unable to load preschool courses right now.',
+                'courses' => [],
+            ], 502);
+        }
+    })->name('api.preskool-courses');
+
+    Route::post('/api/preskool-enquiry', function (\Illuminate\Http\Request $request) {
+        $validated = $request->validate([
+            'school_name'  => 'required|string|min:2|max:150',
+            'contact_name' => 'required|string|min:2|max:120',
+            'email'        => 'required|email|max:150',
+            'phone'        => 'required|string|min:7|max:20',
+            'city'         => 'nullable|string|max:100',
+            'course_interest' => 'nullable|string|max:150',
+            'message'      => 'nullable|string|max:1000',
+        ]);
+
+        try {
+            \Illuminate\Support\Facades\Log::info('Skill to Preschool Enquiry Received', $validated);
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Thank you! Our team will contact you within 24 hours.',
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Something went wrong while submitting your enquiry. Please try again.',
+            ], 500);
+        }
+    })->name('api.preskool-enquiry');
+
     Route::get('/course-detail/{id}', function ($id) {
         $cleanId = strtolower(trim((string)$id));
 
