@@ -108,12 +108,12 @@
         }
         ?>
         <?php if ($bundleCheck && $bMetrics['total_components'] > 0): ?>
-            <div class="alert alert-info py-2 px-3 m-b-15 d-flex align-items-center justify-content-between" style="background:#ebf8ff; border:1px solid #bee3f8; border-radius:6px; display:flex; justify-content:space-between; align-items:center;">
-                <div>
+            <div class="alert alert-info py-2 px-3 m-b-15 d-flex flex-wrap align-items-center justify-content-between" style="background:#ebf8ff; border:1px solid #bee3f8; border-radius:6px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+                <div style="flex:1 1 200px; min-width:0;">
                     <strong class="text-primary"><i class="fa fa-cubes"></i> Bundle Package Deal</strong><br>
                     <small class="text-muted">Includes <strong><?= $totalDisplayComponents; ?></strong> products & variations (Total <strong><?= $totalDisplayUnits; ?></strong> units) in one complete set.</small>
                 </div>
-                <a href="#tab_bundle_contents" onclick="$('#tab_bundle_contents').tab('show'); if($('#product_description_content').length){$('html, body').animate({scrollTop: $('#product_description_content').offset().top - 80}, 300);}" class="btn btn-sm btn-primary font-weight-bold" style="white-space:nowrap; margin-left:10px;">
+                <a href="#tab_bundle_contents" onclick="$('#tab_bundle_contents').tab('show'); if($('#product_description_content').length){$('html, body').animate({scrollTop: $('#product_description_content').offset().top - 80}, 300);}" class="btn btn-sm btn-primary font-weight-bold" style="white-space:nowrap;">
                     View Package Contents &darr;
                 </a>
             </div>

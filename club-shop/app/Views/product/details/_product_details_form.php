@@ -70,12 +70,12 @@ if ($needsFormWrapper): ?>
     <?php if (!empty($editingCartItem)): ?>
         <div class="row">
             <div class="col-12">
-                <div class="alert alert-warning py-2 px-3 m-b-15 d-flex align-items-center justify-content-between" style="background:#fffbeb; border:1px solid #fde68a; border-radius:6px; font-size:12.5px; color:#92400e; display:flex; justify-content:space-between; align-items:center;">
-                    <div>
+                <div class="alert alert-warning py-2 px-3 m-b-15 d-flex flex-wrap align-items-center justify-content-between" style="background:#fffbeb; border:1px solid #fde68a; border-radius:6px; font-size:12.5px; color:#92400e; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+                    <div style="flex:1 1 200px; min-width:0;">
                         <i class="fa fa-pencil text-warning mr-1"></i>
                         <strong>Customizing Cart Item:</strong> Making changes and clicking <strong>Update Cart</strong> will update your cart item.
                     </div>
-                    <a href="<?= esc(inputGet('return') ?: generateUrl('cart')); ?>" class="btn btn-sm btn-outline-dark ml-2" style="font-size:11px; padding:2px 8px; font-weight:600;">Cancel</a>
+                    <a href="<?= esc(inputGet('return') ?: generateUrl('cart')); ?>" class="btn btn-sm btn-outline-dark" style="font-size:11px; padding:2px 8px; font-weight:600; white-space:nowrap;">Cancel</a>
                 </div>
             </div>
         </div>

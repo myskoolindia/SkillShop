@@ -289,7 +289,7 @@ $ic = $planIcons[$planKey]   ?? 'fa-cube';
                                                                 </div>
                                                                 <span class="d-none d-sm-inline" style="color:#cbd5e1; font-weight:300; font-size:16px; line-height:1;">|</span>
                                                             <?php endif; ?>
-                                                            <div class="d-inline-flex align-items-center" style="display:inline-flex; align-items:center; gap:6px;">
+                                                            <div class="d-inline-flex align-items-center" style="display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; max-width:100%;">
                                                                 <label style="font-size:14px; font-weight:700; color:#334155; margin-bottom:0; white-space:nowrap;"><?= trans("total"); ?>:</label>
                                                                 <span style="white-space:nowrap;">
                                                                     <?php if (!empty($cartItem->has_discount)): ?>
@@ -298,7 +298,7 @@ $ic = $planIcons[$planKey]   ?? 'fa-cube';
                                                                     <strong class="lbl-price" style="font-size:19px; font-weight:800; color:#1d4ed8;"><?= priceDecimal($cartItem->total_price, $cart->currency_code); ?></strong>
                                                                 </span>
                                                                 <?php if (!empty($cartItem->has_discount) && !empty($cartItem->discount_amount) && $cartItem->discount_amount > 0): ?>
-                                                                    <span class="badge badge-success" style="background:#dcfce7; color:#15803d; font-size:11px; font-weight:700; border:1px solid #bbf7d0; padding:2px 6px; border-radius:4px; margin-left:4px;">
+                                                                    <span class="badge badge-success" style="background:#dcfce7; color:#15803d; font-size:11px; font-weight:700; border:1px solid #bbf7d0; padding:2px 6px; border-radius:4px; white-space:nowrap;">
                                                                         Save <?= priceDecimal($cartItem->discount_amount, $cart->currency_code); ?>
                                                                     </span>
                                                                 <?php endif; ?>
@@ -331,26 +331,26 @@ $ic = $planIcons[$planKey]   ?? 'fa-cube';
 
                                                     <?php if ((int)$cartItem->product_id !== (int)($planDefaultProductId ?? 0)): ?>
                                                     <a href="javascript:void(0)" class="btn btn-sm btn-outline-danger"
-                                                       style="border-radius:6px; padding:7px 12px; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:4px;"
+                                                       style="border-radius:6px; padding:7px 12px; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;"
                                                        onclick="removeFromCart('<?= $cartItem->id; ?>');" title="<?= trans("remove"); ?>">
-                                                        <i class="icon-close"></i><span class="d-none d-sm-inline">&nbsp;<?= trans("remove"); ?></span>
+                                                        <i class="icon-close"></i><span>&nbsp;<?= trans("remove"); ?></span>
                                                     </a>
                                                     <?php endif; ?>
 
                                                     <?php if (!empty($cartItem->is_bundle)): ?>
                                                         <a href="<?= esc($cartItem->product_url); ?>?cart_item_id=<?= $cartItem->id; ?>&bundle_cat=all&return=<?= esc(base_url($planKey . '-cart')); ?>#tab_bundle_contents"
                                                            class="btn btn-sm btn-outline-primary"
-                                                           style="border-radius:6px; padding:7px 12px; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:4px;"
+                                                           style="border-radius:6px; padding:7px 12px; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;"
                                                            title="Customize all categories">
-                                                            <i class="fa fa-sliders"></i><span class="d-none d-sm-inline">&nbsp;Customize</span>
+                                                            <i class="fa fa-sliders"></i><span>Customize</span>
                                                         </a>
                                                     <?php else: ?>
                                                         <a href="javascript:void(0)"
                                                            class="btn btn-sm btn-outline-danger"
-                                                           style="border-radius:6px; padding:7px 12px; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:4px;"
+                                                           style="border-radius:6px; padding:7px 12px; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:4px; white-space:nowrap;"
                                                            onclick="removeFromCart('<?= $cartItem->id; ?>');"
                                                            title="<?= trans("remove"); ?>">
-                                                            <i class="fa fa-trash-o"></i><span class="d-none d-sm-inline">&nbsp;<?= trans("remove"); ?></span>
+                                                            <i class="fa fa-trash-o"></i><span><?= trans("remove"); ?></span>
                                                         </a>
                                                     <?php endif; ?>
                                                 </div>
@@ -359,11 +359,11 @@ $ic = $planIcons[$planKey]   ?? 'fa-cube';
                                             <!-- Bundle breakdown -->
                                             <?php if (!empty($cartItem->is_bundle) && (!empty($cartItem->bundle_categories) || !empty($cartItem->bundle_products))): ?>
                                                 <div class="bundle-items-container m-t-15 p-3" style="width:100%; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px;">
-                                                    <div class="d-flex justify-content-between align-items-center m-b-12 pb-2" style="border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+                                                    <div class="d-flex justify-content-between align-items-center m-b-12 pb-2" style="border-bottom:1px solid #e2e8f0; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px 12px;">
                                                         <strong style="color:#1e293b; font-size:14px; font-weight:700;">
                                                             <i class="fa fa-cubes text-primary m-r-1"></i> <?= esc($cartItem->product_title); ?> Contents (<?= count(array_filter($cartItem->bundle_products ?? [], function($p) { return (int)($p->quantity ?? 0) > 0; })); ?>)
                                                         </strong>
-                                                        <div class="d-flex align-items-center" style="gap:6px;">
+                                                        <div class="d-flex align-items-center" style="gap:6px; white-space:nowrap; flex-shrink:0;">
                                                             <span style="font-size:12.5px; color:#64748b; font-weight:600;">Total:</span>
                                                             <strong style="font-size:14.5px; color:#2563eb; font-weight:800;">
                                                                 <?= priceDecimal($cartItem->total_price, $cart->currency_code); ?>

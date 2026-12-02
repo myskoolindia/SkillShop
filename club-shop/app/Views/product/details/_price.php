@@ -1,4 +1,4 @@
-<div class="product-price-container">
+<div class="product-price-container" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; max-width:100%;">
     <?php
     // Accept both naming conventions:
     // - controller-prepared: $productPrice / $productPriceDiscounted / $productDiscountRate
@@ -26,17 +26,17 @@
         </div>
     <?php else:
         if (!empty($productPrice)):?>
-            <div id="div-product-price" style="<?= $productDiscountRate > 0 ? 'display:inline-block; margin-right:8px;' : 'display:none;'; ?>">
-                <del class="original-price" style="font-size:18px; color:#868e96; text-decoration:line-through;"><?= $productPrice; ?></del>
+            <div id="div-product-price" style="<?= $productDiscountRate > 0 ? 'display:inline-block; white-space:nowrap;' : 'display:none;'; ?>">
+                <del class="original-price" style="font-size:18px; color:#868e96; text-decoration:line-through; white-space:nowrap;"><?= $productPrice; ?></del>
             </div>
-            <div id="div-product-discounted-price" class="<?= $productDiscountRate > 0 ? 'text-product-discounted' : ''; ?>" style="display:inline-block;">
-                <span class="final-price"><?= $productPriceDiscounted; ?></span>
+            <div id="div-product-discounted-price" class="<?= $productDiscountRate > 0 ? 'text-product-discounted' : ''; ?>" style="display:inline-block; white-space:nowrap;">
+                <span class="final-price" style="white-space:nowrap;"><?= $productPriceDiscounted; ?></span>
             </div>
-            <div id="div-product-discount-rate" style="<?= $productDiscountRate > 0 ? 'display:inline-block; margin-left:8px;' : 'display:none;'; ?>">
-                <span class="discount-rate">-<?= discountRateFormat($productDiscountRate); ?></span>
+            <div id="div-product-discount-rate" style="<?= $productDiscountRate > 0 ? 'display:inline-block; white-space:nowrap;' : 'display:none;'; ?>">
+                <span class="discount-rate" style="margin-left:0 !important;">-<?= discountRateFormat($productDiscountRate); ?></span>
             </div>
-            <div id="div-product-discount-amount" style="<?= ($productDiscountRate > 0 && $productDiscountAmount > 0) ? 'display:inline-block; margin-left:8px;' : 'display:none;'; ?>">
-                <span class="badge badge-success" style="background:#dcfce7; color:#15803d; font-size:12px; font-weight:700; border:1px solid #bbf7d0; padding:3px 8px; border-radius:4px; vertical-align:middle;">
+            <div id="div-product-discount-amount" style="<?= ($productDiscountRate > 0 && $productDiscountAmount > 0) ? 'display:inline-block; white-space:nowrap;' : 'display:none;'; ?>">
+                <span class="badge badge-success" style="background:#dcfce7; color:#15803d; font-size:12px; font-weight:700; border:1px solid #bbf7d0; padding:3px 8px; border-radius:4px; vertical-align:middle; white-space:nowrap;">
                     Save <span class="discount-amount-val"><?= priceFormatted($productDiscountAmount, $product->currency); ?></span>
                 </span>
             </div>

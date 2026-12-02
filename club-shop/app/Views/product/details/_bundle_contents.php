@@ -154,6 +154,19 @@ if (!empty($targetBundleCat) && $targetBundleCat !== 'all') {
     accent-color: #16a34a;
     opacity: 0.95 !important;
 }
+@media (max-width: 767.98px) {
+    .bundle-contents-wrapper {
+        padding: 10px !important;
+    }
+    .bundle-items-list.table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+    #table_storefront_bundle {
+        min-width: 640px;
+    }
+}
 </style>
 
 <div class="bundle-contents-wrapper p-3">
@@ -188,7 +201,7 @@ if (!empty($targetBundleCat) && $targetBundleCat !== 'all') {
                     <?php endif; ?>
 
                     <!-- Optional Products Selected / Unselected Quick Toggle -->
-                    <div class="btn-group btn-group-sm ml-1" role="group" aria-label="Toggle Optional Products" style="box-shadow: 0 1px 2px rgba(0,0,0,0.04);">
+                    <div class="btn-group btn-group-sm ml-1 flex-wrap" role="group" aria-label="Toggle Optional Products" style="box-shadow: 0 1px 2px rgba(0,0,0,0.04);">
                         <button type="button" class="btn btn-sm btn-outline-success font-weight-bold px-2 py-1" onclick="toggleAllStorefrontOptional(true);" title="Select / Include all optional products (Sets Qty = 1)" style="font-size: 11.5px;">
                             <i class="fa fa-check-circle"></i> Select All Optional
                         </button>
