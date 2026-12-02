@@ -144,16 +144,61 @@ endif; ?>
                             </div>
                             <div class="tgmenu__navbar-wrap tgmenu__main-menu d-none d-xl-flex">
                                 <ul class="navigation">
-                                    <?php foreach ($nav_menu as $menu):
+                                    <?php
+                                    $currentUri = strtolower(trim(uri_string(), '/'));
+                                    $reqUri = strtolower(trim($_SERVER['REQUEST_URI'] ?? '', '/'));
+                                    $isCompositeLabPage = (
+                                        str_contains($currentUri, 'advance-cart') ||
+                                        str_contains($currentUri, 'basic-cart') ||
+                                        str_contains($currentUri, 'composite') ||
+                                        str_contains($currentUri, 'lab-cart') ||
+                                        str_contains($currentUri, 'lab-design-cart') ||
+                                        str_contains($reqUri, 'composite')
+                                    );
+                                    $isSkillvationLabPage = (
+                                        str_contains($currentUri, 'skillvation-cart') ||
+                                        str_contains($currentUri, 'skillvation-advance') ||
+                                        str_contains($currentUri, 'skillvation-premium') ||
+                                        str_contains($currentUri, 'stem') ||
+                                        str_contains($reqUri, 'labs/stem')
+                                    );
+                                    // Shop menu is active ONLY when strictly on /shop
+                                    $isShopPage = ($currentUri === 'shop' || preg_match('#(^|/)shop/?$#i', $reqUri));
+
+                                    foreach ($nav_menu as $menu):
                                         $hasChild = !empty($menu['child']) && count($menu['child']) > 0;
                                         $linkLower = strtolower(trim($menu['link'] ?? ''));
                                         $labelLower = strtolower(trim($menu['label'] ?? ''));
                                         $isShopLink = ($linkLower === 'shop' || $linkLower === '/shop' || $linkLower === 'club-shop' || $linkLower === '/club-shop' || $labelLower === 'shop');
                                         $targetUrl = $isShopLink ? langBaseUrl() : mainPortalUrl($menu['link']);
+
+                                        $isMenuComposite = (str_contains($labelLower, 'composite') || str_contains($linkLower, 'composite'));
+                                        $isMenuSkillvation = (str_contains($labelLower, 'skillvation') || str_contains($linkLower, 'stem') || str_contains($labelLower, 'stem'));
+                                        if ($hasChild) {
+                                            foreach ($menu['child'] as $chItem) {
+                                                $chLink = strtolower(trim($chItem['link'] ?? ''));
+                                                $chLbl = strtolower(trim($chItem['label'] ?? ''));
+                                                if (str_contains($chLbl, 'composite') || str_contains($chLink, 'composite')) {
+                                                    $isMenuComposite = true;
+                                                }
+                                                if (str_contains($chLbl, 'skillvation') || str_contains($chLink, 'stem') || str_contains($chLbl, 'stem')) {
+                                                    $isMenuSkillvation = true;
+                                                }
+                                            }
+                                        }
+
+                                        $isActive = false;
+                                        if ($isCompositeLabPage) {
+                                            $isActive = $isMenuComposite;
+                                        } elseif ($isSkillvationLabPage) {
+                                            $isActive = $isMenuSkillvation;
+                                        } elseif ($isShopPage) {
+                                            $isActive = $isShopLink;
+                                        }
                                     ?>
-                                        <li class="<?= $hasChild ? 'menu-item-has-children mega-menu-parent' : ''; ?> <?= $isShopLink ? 'active' : ''; ?>">
-                                            <a href="<?= $hasChild ? 'javascript:;' : $targetUrl; ?>" style="<?= $isShopLink ? 'font-weight: 800 !important; color: #1363DF !important;' : ''; ?>">
-                                                <span style="<?= $isShopLink ? 'font-weight: 800 !important; color: #1363DF !important;' : ''; ?>"><?= esc($menu['label']); ?></span>
+                                        <li class="<?= $hasChild ? 'menu-item-has-children mega-menu-parent' : ''; ?> <?= $isActive ? 'active' : ''; ?>">
+                                            <a href="<?= $hasChild ? 'javascript:;' : $targetUrl; ?>" style="<?= $isActive ? 'font-weight: 800 !important; color: #1363DF !important;' : ''; ?>">
+                                                <span style="<?= $isActive ? 'font-weight: 800 !important; color: #1363DF !important;' : ''; ?>"><?= esc($menu['label']); ?></span>
                                             </a>
                                             <?php if ($hasChild):
                                                 $childCount = count($menu['child']);
@@ -224,9 +269,27 @@ endif; ?>
                     <div class="tgmobile__menu">
                         <nav class="tgmobile__menu-box">
                             <div class="close-btn"><i class="tg-flaticon-close-1"></i></div>
-                            <div class="nav-logo mb-4">
-                                <a href="<?= mainPortalUrl('/'); ?>"><img src="<?= mainPortalUrl('designs/img/logo.png'); ?>" alt="Skillvation" style="max-height: 40px; width: auto;"></a>
+                            <div class="nav-logo">
+                                <a href="<?= mainPortalUrl('/'); ?>"><img src="<?= mainPortalUrl('designs/img/logo.png'); ?>" alt="Skillvation" style="max-height: 40px; width: auto; display: block;"></a>
                             </div>
+
+                            <?php if (!authCheck()): ?>
+                                <ul class="mobile_menu_login">
+                                    <li><a href="javascript:;" data-toggle="modal" data-target="#loginModal"><?= trans("login"); ?></a></li>
+                                    <li><a href="<?= generateUrl('register'); ?>"><?= trans("register"); ?></a></li>
+                                </ul>
+                            <?php else: ?>
+                                <?php
+                                    $userRole = session('roboquest_shop_role');
+                                    $isVendorUser = isVendor() && (int)user()->role_id === 2 && !in_array($userRole, ['school', 'teacher', 'student'], true);
+                                    $dashUrl = $isVendorUser ? dashboardUrl() : ($userRole === 'school' ? ssoMainUrl('school/dashboard') : ssoMainUrl('roboquest/open'));
+                                ?>
+                                <ul class="mobile_menu_login">
+                                    <li><a href="<?= $dashUrl; ?>"><?= trans("dashboard") ?? "Dashboard"; ?></a></li>
+                                    <li><a href="<?= generateUrl('cart'); ?>"><?= trans("cart") ?? "Cart"; ?><?= !empty($cartItemCount) ? ' (' . esc($cartItemCount) . ')' : ''; ?></a></li>
+                                    <li><a href="<?= base_url('logout'); ?>" class="text-danger"><?= trans("logout"); ?></a></li>
+                                </ul>
+                            <?php endif; ?>
 
                             <ul class="tgmobile__menu-nav list-unstyled">
                                 <?php foreach ($nav_menu as $menu):
@@ -235,14 +298,38 @@ endif; ?>
                                     $labelLower = strtolower(trim($menu['label'] ?? ''));
                                     $isShopLink = ($linkLower === 'shop' || $linkLower === '/shop' || $linkLower === 'club-shop' || $linkLower === '/club-shop' || $labelLower === 'shop');
                                     $targetUrl = $isShopLink ? langBaseUrl() : mainPortalUrl($menu['link']);
+
+                                    $isMenuComposite = (str_contains($labelLower, 'composite') || str_contains($linkLower, 'composite'));
+                                    $isMenuSkillvation = (str_contains($labelLower, 'skillvation') || str_contains($linkLower, 'stem') || str_contains($labelLower, 'stem'));
+                                    if ($hasChild) {
+                                        foreach ($menu['child'] as $chItem) {
+                                            $chLink = strtolower(trim($chItem['link'] ?? ''));
+                                            $chLbl = strtolower(trim($chItem['label'] ?? ''));
+                                            if (str_contains($chLbl, 'composite') || str_contains($chLink, 'composite')) {
+                                                $isMenuComposite = true;
+                                            }
+                                            if (str_contains($chLbl, 'skillvation') || str_contains($chLink, 'stem') || str_contains($chLbl, 'stem')) {
+                                                $isMenuSkillvation = true;
+                                            }
+                                        }
+                                    }
+
+                                    $isActive = false;
+                                    if ($isCompositeLabPage) {
+                                        $isActive = $isMenuComposite;
+                                    } elseif ($isSkillvationLabPage) {
+                                        $isActive = $isMenuSkillvation;
+                                    } elseif ($isShopPage) {
+                                        $isActive = $isShopLink;
+                                    }
                                 ?>
-                                    <li class="<?= $hasChild ? 'menu-item-has-children' : ''; ?>">
-                                        <a href="<?= $hasChild ? 'javascript:;' : $targetUrl; ?>" class="<?= $isShopLink ? 'text-primary font-weight-bold' : ''; ?>" style="<?= $isShopLink ? 'font-weight: 800 !important;' : ''; ?>">
+                                    <li class="<?= $hasChild ? 'menu-item-has-children' : ''; ?> <?= $isActive ? 'active' : ''; ?>">
+                                        <a href="<?= $hasChild ? 'javascript:;' : $targetUrl; ?>">
                                             <?= esc($menu['label']); ?>
-                                            <?php if ($hasChild): ?><i class="icon-arrow-down float-right mt-1"></i><?php endif; ?>
                                         </a>
                                         <?php if ($hasChild): ?>
-                                            <ul class="sub-menu list-unstyled pl-3">
+                                            <div class="dropdown-btn"><span class="fas fa-angle-down"></span></div>
+                                            <ul class="sub-menu list-unstyled">
                                                 <?php foreach ($menu['child'] as $child): ?>
                                                     <li><a href="<?= mainPortalUrl($child['link']); ?>"><?= esc($child['label']); ?></a></li>
                                                 <?php endforeach; ?>
@@ -250,23 +337,7 @@ endif; ?>
                                         <?php endif; ?>
                                     </li>
                                 <?php endforeach; ?>
-                                <li><a href="<?= generateUrl('cart'); ?>">Cart (<?= esc($cartItemCount); ?>)</a></li>
                             </ul>
-
-                            <div class="mobile_menu_login mt-4">
-                                <?php if (!authCheck()): ?>
-                                    <a href="javascript:;" data-toggle="modal" data-target="#loginModal" class="btn btn-primary btn-sm mr-2"><?= trans("login"); ?></a>
-                                    <a href="<?= generateUrl('register'); ?>" class="btn btn-outline-primary btn-sm"><?= trans("register"); ?></a>
-                                <?php else: ?>
-                                    <?php
-                                        $userRole = session('roboquest_shop_role');
-                                        $isVendorUser = isVendor() && (int)user()->role_id === 2 && !in_array($userRole, ['school', 'teacher', 'student'], true);
-                                        $dashUrl = $isVendorUser ? dashboardUrl() : ($userRole === 'school' ? ssoMainUrl('school/dashboard') : ssoMainUrl('roboquest/open'));
-                                    ?>
-                                    <a href="<?= $dashUrl; ?>" class="btn btn-primary btn-sm mr-2"><?= trans("dashboard") ?? "Dashboard"; ?></a>
-                                    <a href="<?= base_url('logout'); ?>" class="btn btn-danger btn-sm ml-2"><?= trans("logout"); ?></a>
-                                <?php endif; ?>
-                            </div>
                         </nav>
                     </div>
                     <div class="tgmobile__menu-backdrop"></div>

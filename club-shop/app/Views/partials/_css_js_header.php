@@ -324,8 +324,14 @@ body { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Seg
     .tgmenu__navbar-wrap {
         display: none !important;
     }
+    .tgmenu__action {
+        display: none !important;
+    }
     .mobile-nav-toggler {
-        display: block !important;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        margin-left: auto;
     }
 }
 .tgmobile__menu {
@@ -333,7 +339,6 @@ body { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Seg
     right: 0;
     top: 0;
     width: 300px;
-    padding-right: 30px;
     max-width: 100%;
     height: 100%;
     z-index: 99999;
@@ -356,29 +361,106 @@ body { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Seg
     max-height: 100%;
     overflow-y: auto;
     background: #ffffff;
-    padding: 30px 24px;
+    padding: 0 0 30px;
     z-index: 5;
     box-shadow: -10px 0 30px rgba(0,0,0,0.1);
 }
+.tgmobile__menu-box .nav-logo {
+    padding: 25px 25px 20px;
+    border-bottom: 1px solid #f1f5f9;
+}
 .tgmobile__menu-box .close-btn {
     position: absolute;
-    right: 20px;
-    top: 20px;
+    right: 18px;
+    top: 22px;
     line-height: 30px;
     width: 30px;
     text-align: center;
-    font-size: 24px;
-    color: #1c1a4a;
+    font-size: 20px;
+    color: #1363DF;
     cursor: pointer;
+    z-index: 10;
 }
-.tgmobile__menu-nav li a {
+.tgmobile__menu .mobile_menu_login {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 15px 25px;
+    border-bottom: 1px solid #f1f5f9;
+    margin: 0;
+    list-style: none;
+}
+.tgmobile__menu .mobile_menu_login li a {
+    display: inline-block;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: #161439;
+    text-decoration: none;
+}
+.tgmobile__menu-nav {
+    margin: 0;
+    padding: 0;
+}
+.tgmobile__menu-nav li {
+    position: relative;
     display: block;
-    padding: 10px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+.tgmobile__menu-nav li > a {
+    position: relative;
+    display: block;
+    line-height: 24px;
+    padding: 11px 50px 11px 25px;
     font-size: 15px;
     font-weight: 600;
-    color: #1c1a4a;
+    color: #161439;
     text-decoration: none;
-    border-bottom: 1px solid #f1f5f9;
+    transition: all 0.3s ease;
+}
+.tgmobile__menu-nav li.active > a {
+    font-weight: 800 !important;
+    color: #1363DF !important;
+}
+.tgmobile__menu-nav li .dropdown-btn {
+    position: absolute;
+    right: 15px;
+    top: 8px;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: #161439;
+    cursor: pointer;
+    transition: transform 0.25s ease, background 0.25s ease;
+}
+.tgmobile__menu-nav li .dropdown-btn.open {
+    background: #1363DF;
+    color: #ffffff;
+    transform: rotate(90deg);
+}
+.tgmobile__menu-nav li .sub-menu {
+    display: none;
+    background: #f8fafc;
+    padding: 4px 0;
+    margin: 0;
+}
+.tgmobile__menu-nav li .sub-menu li {
+    border-bottom: 1px solid #eef2f6;
+}
+.tgmobile__menu-nav li .sub-menu li:last-child {
+    border-bottom: none;
+}
+.tgmobile__menu-nav li .sub-menu li a {
+    padding: 9px 25px 9px 40px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #334155;
 }
 .tgmobile__menu-backdrop {
     position: fixed;
@@ -585,6 +667,25 @@ document.addEventListener('DOMContentLoaded', function () {
     $('.tgmobile__menu .close-btn, .tgmobile__menu-backdrop').on('click', function () {
         $('.tgmobile__menu').removeClass('active');
         $('.tgmobile__menu-backdrop').removeClass('active');
+    });
+    // Submenu accordion toggle in mobile drawer (matches Skillvation main portal)
+    $(document).on('click', '.tgmobile__menu li.menu-item-has-children > .dropdown-btn', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        $(this).toggleClass('open');
+        $(this).siblings('ul.sub-menu').slideToggle(250);
+    });
+    $(document).on('click', '.tgmobile__menu li.menu-item-has-children > a', function (e) {
+        var href = $(this).attr('href');
+        if (href === 'javascript:;' || href === 'javascript:void(0);' || href === '#' || href === '') {
+            e.preventDefault();
+            var $btn = $(this).siblings('.dropdown-btn');
+            if ($btn.length) {
+                $btn.trigger('click');
+            } else {
+                $(this).siblings('ul.sub-menu').slideToggle(250);
+            }
+        }
     });
 });
 </script>
