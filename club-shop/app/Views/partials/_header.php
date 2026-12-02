@@ -261,14 +261,14 @@ endif; ?>
                                     </li>
                                 </ul>
                             </div>
-                            <div class="mobile-nav-toggler"><i class="tg-flaticon-menu-1"></i></div>
+                            <div class="mobile-nav-toggler" role="button" aria-label="Toggle Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
                         </nav>
                     </div>
 
                     <!-- Mobile Menu  -->
                     <div class="tgmobile__menu">
                         <nav class="tgmobile__menu-box">
-                            <div class="close-btn"><i class="tg-flaticon-close-1"></i></div>
+                            <div class="close-btn" role="button" aria-label="Close Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></div>
                             <div class="nav-logo">
                                 <a href="<?= mainPortalUrl('/'); ?>"><img src="<?= mainPortalUrl('designs/img/logo.png'); ?>" alt="Skillvation" style="max-height: 40px; width: auto; display: block;"></a>
                             </div>

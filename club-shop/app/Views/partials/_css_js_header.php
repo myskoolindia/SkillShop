@@ -332,6 +332,9 @@ body { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Seg
         align-items: center;
         justify-content: center;
         margin-left: auto;
+        flex-shrink: 0;
+        width: 38px;
+        height: 38px;
     }
 }
 .tgmobile__menu {
