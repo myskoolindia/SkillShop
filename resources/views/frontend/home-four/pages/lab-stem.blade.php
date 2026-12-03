@@ -4371,7 +4371,7 @@
 
             <form class="space-y-4" id="planEnquiryForm"
                   data-source="skillvation-lab-stem"
-                  data-title="Skillvation STEM Basic Package">
+                  data-title="Standard Skillvation Lab (Without Lab Infra)">
               <input type="hidden" name="source"       id="planSource">
               <input type="hidden" name="course_title" id="planTitle">
               <input type="hidden" name="quotation"    id="planQuotation">
@@ -4510,13 +4510,13 @@
   window.setEnquiryPackage = function (pkgKey) {
     window._currentEnquiryPackage = pkgKey || 'basic';
 
-    var title = 'Skillvation STEM Basic Package';
+    var title = (window._sksBasicProduct && window._sksBasicProduct.title) ? window._sksBasicProduct.title : 'Standard Skillvation Lab (Without Lab Infra)';
     var source = 'skillvation-lab-stem';
     if (pkgKey === 'advance') {
-      title = 'Skillvation STEM Advance Package';
+      title = (window._sksAdvProduct && window._sksAdvProduct.title) ? window._sksAdvProduct.title : 'Standard Skillvation Lab (With Lab Infra)';
       source = 'skillvation-lab-advance';
     } else if (pkgKey === 'premium') {
-      title = 'Skillvation STEM Premium Package';
+      title = (window._sksPremProduct && window._sksPremProduct.title) ? window._sksPremProduct.title : 'Skillvation Lab Only STEM';
       source = 'skillvation-lab-premium';
     }
 
@@ -4538,7 +4538,7 @@
   };
 
   if (srcEl) srcEl.value = form.dataset.source || 'skillvation-lab-stem';
-  if (ttlEl) ttlEl.value = form.dataset.title  || 'Skillvation STEM Basic Package';
+  if (ttlEl) ttlEl.value = form.dataset.title  || 'Standard Skillvation Lab (Without Lab Infra)';
 
   try {
     var sp = new URLSearchParams(window.location.search);
@@ -4553,31 +4553,60 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
 
-    // ── Build quotation from loaded bundle components ──────────
+    // ── Build quotation from loaded bundle product & components ──
     var quotEl = document.getElementById('planQuotation');
+    var bundleProd = window._sksBasicProduct || null;
     var compSource = window._sksBasicComponents || window._sksComponents;
     if (window._currentEnquiryPackage === 'advance' && window._sksAdvComponents && window._sksAdvComponents.length) {
       compSource = window._sksAdvComponents;
+      bundleProd = window._sksAdvProduct || bundleProd;
     } else if (window._currentEnquiryPackage === 'premium' && window._sksPremComponents && window._sksPremComponents.length) {
       compSource = window._sksPremComponents;
+      bundleProd = window._sksPremProduct || bundleProd;
     }
 
     if (quotEl && !form.dataset.kalpana && compSource && compSource.length) {
+      var pkgTitle = (bundleProd && bundleProd.title) ? bundleProd.title : (ttlEl ? ttlEl.value : 'Standard Skillvation Lab (Without Lab Infra)');
       var rows = compSource
         .filter(function(c){ return !c.is_optional && Number(c.required_quantity) > 0; })
         .map(function(c){
           var qty   = Number(c.required_quantity) || 0;
           var price = Number(c.unit_price)        || 0;
           return {
-            category : c.category_name || 'General',
-            item     : c.title,
-            qty      : qty,
+            package   : pkgTitle,
+            category  : c.category_name || 'General',
+            item      : c.title,
+            qty       : qty,
             unit_price: price,
-            total    : price * qty
+            total     : price * qty
           };
         });
-      var grandTotal = rows.reduce(function(s,r){ return s + r.total; }, 0);
-      quotEl.value = JSON.stringify({ items: rows, grand_total: grandTotal });
+      var itemsSum   = rows.reduce(function(s,r){ return s + r.total; }, 0);
+      var rawTotal   = Math.round((bundleProd && Number(bundleProd.price) > 0) ? Number(bundleProd.price) : itemsSum);
+      var discount   = Math.round((bundleProd && Number(bundleProd.discount_amount) > 0) ? Number(bundleProd.discount_amount) : 0);
+      var subtotal   = Math.round((bundleProd && Number(bundleProd.price_discounted) > 0) ? Number(bundleProd.price_discounted) : Math.max(0, rawTotal - discount));
+      var taxPercent = 0;
+      var taxAmount  = 0;
+      var grandTotal = subtotal;
+      var packages   = bundleProd ? [{
+        product_id     : Number(bundleProd.id) || 0,
+        title          : pkgTitle,
+        quantity       : 1,
+        unit_price     : subtotal,
+        total_price    : subtotal,
+        original_price : rawTotal,
+        discount_amount: discount
+      }] : [];
+      quotEl.value = JSON.stringify({
+        items      : rows,
+        packages   : packages,
+        raw_total  : rawTotal,
+        subtotal   : subtotal,
+        discount   : discount,
+        tax_percent: taxPercent,
+        tax_amount : taxAmount,
+        grand_total: grandTotal
+      });
     }
 
     var orig = btn.textContent;
@@ -5124,12 +5153,15 @@ Promise.all([
 
   if(!basicProduct) throw new Error('empty basic bundle');
 
+  window._sksBasicProduct = basicProduct;
   window._sksBasicComponents = (basicProduct.bundle_components || []).filter(function(c){ return !c.is_optional; });
   window._sksComponents = window._sksBasicComponents;
   if (advProduct) {
+    window._sksAdvProduct = advProduct;
     window._sksAdvComponents = (advProduct.bundle_components || []).filter(function(c){ return !c.is_optional; });
   }
   if (premProduct) {
+    window._sksPremProduct = premProduct;
     window._sksPremComponents = (premProduct.bundle_components || []).filter(function(c){ return !c.is_optional; });
   }
 

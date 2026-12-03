@@ -1795,30 +1795,59 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
 
-    // ── Build quotation from loaded bundle components ──────────
+    // ── Build quotation from loaded bundle product & components ──
     var quotEl = document.getElementById('planQuotation');
     var isWithoutInfra = (window._currentEnquiryPackage === 'without-infra' || window._currentEnquiryPackage === 'advance');
+    var bundleProd = (isWithoutInfra && window._sksAdvProduct)
+      ? window._sksAdvProduct
+      : window._sksBasicProduct;
     var compSource = (isWithoutInfra && window._sksAdvComponents && window._sksAdvComponents.length)
       ? window._sksAdvComponents
       : window._sksComponents;
 
     // A design attached from Kalpana keeps its own itemized quotation.
     if (quotEl && !form.dataset.kalpana && compSource && compSource.length) {
+      var pkgTitle = (bundleProd && bundleProd.title) ? bundleProd.title : (isWithoutInfra ? 'Composite Skill Lab (Without Lab Infra)' : 'Composite Skill Lab (With Lab Infra)');
       var rows = compSource
         .filter(function(c){ return !c.is_optional && Number(c.required_quantity) > 0; })
         .map(function(c){
           var qty   = Number(c.required_quantity) || 0;
           var price = Number(c.unit_price)        || 0;
           return {
-            category : c.category_name || 'General',
-            item     : c.title,
-            qty      : qty,
+            package   : pkgTitle,
+            category  : c.category_name || 'General',
+            item      : c.title,
+            qty       : qty,
             unit_price: price,
-            total    : price * qty
+            total     : price * qty
           };
         });
-      var grandTotal = rows.reduce(function(s,r){ return s + r.total; }, 0);
-      quotEl.value = JSON.stringify({ items: rows, grand_total: grandTotal });
+      var itemsSum   = rows.reduce(function(s,r){ return s + r.total; }, 0);
+      var rawTotal   = Math.round((bundleProd && Number(bundleProd.price) > 0) ? Number(bundleProd.price) : itemsSum);
+      var discount   = Math.round((bundleProd && Number(bundleProd.discount_amount) > 0) ? Number(bundleProd.discount_amount) : 0);
+      var subtotal   = Math.round((bundleProd && Number(bundleProd.price_discounted) > 0) ? Number(bundleProd.price_discounted) : Math.max(0, rawTotal - discount));
+      var taxPercent = 0;
+      var taxAmount  = 0;
+      var grandTotal = subtotal;
+      var packages   = bundleProd ? [{
+        product_id     : Number(bundleProd.id) || 0,
+        title          : pkgTitle,
+        quantity       : 1,
+        unit_price     : subtotal,
+        total_price    : subtotal,
+        original_price : rawTotal,
+        discount_amount: discount
+      }] : [];
+      quotEl.value = JSON.stringify({
+        items      : rows,
+        packages   : packages,
+        raw_total  : rawTotal,
+        subtotal   : subtotal,
+        discount   : discount,
+        tax_percent: taxPercent,
+        tax_amount : taxAmount,
+        grand_total: grandTotal
+      });
     }
 
     var originalText   = btn.textContent;
@@ -2389,8 +2418,10 @@ Promise.all([
   if(!basicProduct) throw new Error('empty basic bundle');
 
   // Store globally so the enquiry form can build a quotation
+  window._sksBasicProduct = basicProduct;
   window._sksComponents = (basicProduct.bundle_components || []).filter(function(c){ return !c.is_optional; });
   if (advProduct) {
+    window._sksAdvProduct = advProduct;
     window._sksAdvComponents = (advProduct.bundle_components || []).filter(function(c){ return !c.is_optional; });
   }
 

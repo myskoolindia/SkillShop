@@ -26,13 +26,25 @@ class CourseEnquiryController extends Controller
     private const PLAN_MAP = [
         'composite-skill-lab-basic'    => [
             'slug'     => 'cbse-composite-skill-lab-basic-68',
-            'label'    => 'Basic Composite Skill Lab',
+            'label'    => 'Composite Skill Lab (With Lab Infra)',
+            'page_url' => '/club-shop/cbse-composite-skill-lab-basic-68',
+            'cart_url' => '/club-shop/basic-cart',
+        ],
+        'composite-skill-lab-with-infra' => [
+            'slug'     => 'cbse-composite-skill-lab-basic-68',
+            'label'    => 'Composite Skill Lab (With Lab Infra)',
             'page_url' => '/club-shop/cbse-composite-skill-lab-basic-68',
             'cart_url' => '/club-shop/basic-cart',
         ],
         'composite-skill-lab-advance'  => [
             'slug'     => 'cbse-composite-skill-lab-advanced-72',
-            'label'    => 'Advance Composite Skill Lab',
+            'label'    => 'Composite Skill Lab (Without Lab Infra)',
+            'page_url' => '/club-shop/cbse-composite-skill-lab-advanced-72',
+            'cart_url' => '/club-shop/advance-cart',
+        ],
+        'composite-skill-lab-without-infra' => [
+            'slug'     => 'cbse-composite-skill-lab-advanced-72',
+            'label'    => 'Composite Skill Lab (Without Lab Infra)',
             'page_url' => '/club-shop/cbse-composite-skill-lab-advanced-72',
             'cart_url' => '/club-shop/advance-cart',
         ],
@@ -63,40 +75,40 @@ class CourseEnquiryController extends Controller
         ],
         // Skillvation Lab (STEM page)
         'skillvation-lab-stem'         => [
-            'slug'     => 'skillvation-lab',
-            'label'    => 'Skillvation Lab',
-            'page_url' => '/club-shop/skillvation-lab',
+            'slug'     => 'cbse-composite-skill-lab-basic-68-1793453049',
+            'label'    => 'Standard Skillvation Lab (Without Lab Infra)',
+            'page_url' => '/club-shop/cbse-composite-skill-lab-basic-68-1793453049',
             'cart_url' => '/club-shop/skillvation-cart',
         ],
         'skillvation-lab-stem-advance' => [
-            'slug'     => 'skillvation-lab-advance',
-            'label'    => 'Skillvation Lab Advance',
-            'page_url' => '/club-shop/skillvation-lab-advance',
-            'cart_url' => '/club-shop/advance-cart',
+            'slug'     => 'skillvation-lab',
+            'label'    => 'Standard Skillvation Lab (With Lab Infra)',
+            'page_url' => '/club-shop/skillvation-lab',
+            'cart_url' => '/club-shop/skillvation-advance-cart',
         ],
         'skillvation-lab-stem-premium' => [
-            'slug'     => 'skillvation-lab-premium',
-            'label'    => 'Skillvation Lab Premium',
-            'page_url' => '/club-shop/skillvation-lab-premium',
-            'cart_url' => '/club-shop/premium-cart',
+            'slug'     => 'cbse-composite-skill-lab-premium-73',
+            'label'    => 'Skillvation Lab Only STEM',
+            'page_url' => '/club-shop/cbse-composite-skill-lab-premium-73',
+            'cart_url' => '/club-shop/skillvation-premium-cart',
         ],
         'skillvation-lab'              => [
-            'slug'     => 'skillvation-lab',
-            'label'    => 'Skillvation Lab',
-            'page_url' => '/club-shop/skillvation-lab',
+            'slug'     => 'cbse-composite-skill-lab-basic-68-1793453049',
+            'label'    => 'Standard Skillvation Lab (Without Lab Infra)',
+            'page_url' => '/club-shop/cbse-composite-skill-lab-basic-68-1793453049',
             'cart_url' => '/club-shop/skillvation-cart',
         ],
         'skillvation-lab-advance'      => [
-            'slug'     => 'skillvation-lab-advance',
-            'label'    => 'Skillvation Lab Advance',
-            'page_url' => '/club-shop/skillvation-lab-advance',
-            'cart_url' => '/club-shop/advance-cart',
+            'slug'     => 'skillvation-lab',
+            'label'    => 'Standard Skillvation Lab (With Lab Infra)',
+            'page_url' => '/club-shop/skillvation-lab',
+            'cart_url' => '/club-shop/skillvation-advance-cart',
         ],
         'skillvation-lab-premium'      => [
-            'slug'     => 'skillvation-lab-premium',
-            'label'    => 'Skillvation Lab Premium',
-            'page_url' => '/club-shop/skillvation-lab-premium',
-            'cart_url' => '/club-shop/premium-cart',
+            'slug'     => 'cbse-composite-skill-lab-premium-73',
+            'label'    => 'Skillvation Lab Only STEM',
+            'page_url' => '/club-shop/cbse-composite-skill-lab-premium-73',
+            'cart_url' => '/club-shop/skillvation-premium-cart',
         ],
         // Lab Offer promotions
         'SPECIAL_LAB_OFFER_10PCT'      => [
@@ -144,39 +156,45 @@ class CourseEnquiryController extends Controller
     private function getBundleMetaBySlug(string $slug): array
     {
         return match ($slug) {
+            'cbse-composite-skill-lab-basic-68-1793453049' => [
+                'slug'     => 'cbse-composite-skill-lab-basic-68-1793453049',
+                'label'    => 'Standard Skillvation Lab (Without Lab Infra)',
+                'page_url' => '/club-shop/cbse-composite-skill-lab-basic-68-1793453049',
+                'cart_url' => '/club-shop/skillvation-cart',
+            ],
             'skillvation-lab-premium' => [
-                'slug'     => 'skillvation-lab-premium',
-                'label'    => 'Skillvation STEM Premium Package',
-                'page_url' => '/club-shop/skillvation-lab-premium',
-                'cart_url' => '/club-shop/premium-cart',
+                'slug'     => 'cbse-composite-skill-lab-premium-73',
+                'label'    => 'Skillvation Lab Only STEM',
+                'page_url' => '/club-shop/cbse-composite-skill-lab-premium-73',
+                'cart_url' => '/club-shop/skillvation-premium-cart',
             ],
             'skillvation-lab-advance' => [
-                'slug'     => 'skillvation-lab-advance',
-                'label'    => 'Skillvation STEM Advance Package',
-                'page_url' => '/club-shop/skillvation-lab-advance',
-                'cart_url' => '/club-shop/advance-cart',
+                'slug'     => 'skillvation-lab',
+                'label'    => 'Standard Skillvation Lab (With Lab Infra)',
+                'page_url' => '/club-shop/skillvation-lab',
+                'cart_url' => '/club-shop/skillvation-advance-cart',
             ],
             'skillvation-lab' => [
                 'slug'     => 'skillvation-lab',
-                'label'    => 'Skillvation STEM Basic Package',
+                'label'    => 'Standard Skillvation Lab (With Lab Infra)',
                 'page_url' => '/club-shop/skillvation-lab',
-                'cart_url' => '/club-shop/basic-cart',
+                'cart_url' => '/club-shop/skillvation-advance-cart',
             ],
             'cbse-composite-skill-lab-premium-73' => [
                 'slug'     => 'cbse-composite-skill-lab-premium-73',
-                'label'    => 'Composite Skill Lab Premium Package',
+                'label'    => 'Skillvation Lab Only STEM',
                 'page_url' => '/club-shop/cbse-composite-skill-lab-premium-73',
-                'cart_url' => '/club-shop/premium-cart',
+                'cart_url' => '/club-shop/skillvation-premium-cart',
             ],
             'cbse-composite-skill-lab-advanced-72' => [
                 'slug'     => 'cbse-composite-skill-lab-advanced-72',
-                'label'    => 'Composite Skill Lab Advance Package',
+                'label'    => 'Composite Skill Lab (Without Lab Infra)',
                 'page_url' => '/club-shop/cbse-composite-skill-lab-advanced-72',
                 'cart_url' => '/club-shop/advance-cart',
             ],
             default => [
                 'slug'     => 'cbse-composite-skill-lab-basic-68',
-                'label'    => 'Composite Skill Lab Basic Package',
+                'label'    => 'Composite Skill Lab (With Lab Infra)',
                 'page_url' => '/club-shop/cbse-composite-skill-lab-basic-68',
                 'cart_url' => '/club-shop/basic-cart',
             ],
@@ -211,13 +229,13 @@ class CourseEnquiryController extends Controller
             || str_contains($sourceLower, 'stem')
             || str_contains($titleLower, 'skillvation')
             || str_contains($titleLower, 'stem')) {
-            if (str_contains($sourceLower, 'premium') || str_contains($titleLower, 'premium') || str_contains($tierLower, 'premium') || str_contains($tierLower, 'elite')) {
-                return 'skillvation-lab-premium';
+            if (str_contains($sourceLower, 'premium') || str_contains($titleLower, 'premium') || str_contains($titleLower, 'only stem') || str_contains($tierLower, 'premium') || str_contains($tierLower, 'elite')) {
+                return 'cbse-composite-skill-lab-premium-73';
             }
-            if (str_contains($sourceLower, 'advance') || str_contains($titleLower, 'advance') || str_contains($tierLower, 'advance') || str_contains($tierLower, 'growth')) {
-                return 'skillvation-lab-advance';
+            if (str_contains($sourceLower, 'advance') || str_contains($titleLower, 'advance') || str_contains($titleLower, 'with lab infra') || str_contains($tierLower, 'advance') || str_contains($tierLower, 'growth')) {
+                return 'skillvation-lab';
             }
-            return 'skillvation-lab';
+            return 'cbse-composite-skill-lab-basic-68-1793453049';
         }
 
         // 2. Check for Premium tier
@@ -228,9 +246,11 @@ class CourseEnquiryController extends Controller
             return 'cbse-composite-skill-lab-premium-73';
         }
 
-        // 3. Check for Advance / Growth tier
+        // 3. Check for Advance / Without Lab Infra / Growth tier
         if (str_contains($sourceLower, 'advance')
+            || str_contains($sourceLower, 'without-infra')
             || str_contains($titleLower, 'advance')
+            || str_contains($titleLower, 'without lab infra')
             || str_contains($tierLower, 'advance')
             || str_contains($tierLower, 'growth')) {
             return 'cbse-composite-skill-lab-advanced-72';
@@ -321,20 +341,20 @@ class CourseEnquiryController extends Controller
             : round($computedTotal);
 
         $discount   = round((float)($raw['discount'] ?? ($raw['discount_amount'] ?? 0)));
-        $taxPercent = (float)($raw['tax_percent'] ?? 0);
-        $taxAmount  = round((float)($raw['tax_amount'] ?? 0));
+        $taxPercent = 0;
+        $taxAmount  = 0;
         $shipping   = round((float)($raw['shipping'] ?? 0));
 
         if (isset($raw['grand_total']) && (float)$raw['grand_total'] > 0) {
             $grandTotal = round((float)$raw['grand_total']);
-            if ($discount <= 0 && $taxAmount <= 0 && $shipping <= 0 && $subtotal > $grandTotal) {
+            if ($discount <= 0 && $shipping <= 0 && $subtotal > $grandTotal) {
                 $discount = round($subtotal - $grandTotal);
             }
         } else {
             if ($discount > 0 && abs(($subtotal + $discount) - $rawTotal) <= 2.0) {
-                $grandTotal = max(0, round($subtotal + $taxAmount + $shipping));
+                $grandTotal = max(0, round($subtotal + $shipping));
             } else {
-                $grandTotal = max(0, round($subtotal - $discount + $taxAmount + $shipping));
+                $grandTotal = max(0, round($subtotal - $discount + $shipping));
             }
         }
 
@@ -458,17 +478,12 @@ class CourseEnquiryController extends Controller
         $rawTotal   = round($request->has('raw_total') ? (float)$request->input('raw_total') : $computedRawTotal);
         $subtotal   = round($request->has('subtotal') ? (float)$request->input('subtotal') : $computedRawTotal);
         $discount   = round(max(0, (float)$request->input('discount', $request->input('discount_amount', 0))));
-        $taxAmount  = round((float)$request->input('tax_amount', 0));
-        $taxPercent = (float)$request->input('tax_percent', 0);
-        $grandTotal = $request->has('grand_total') && (float)$request->input('grand_total') > 0
-            ? round((float)$request->input('grand_total'))
-            : 0.0;
-        if ($grandTotal <= 0) {
-            if ($discount > 0 && abs(($subtotal + $discount) - $rawTotal) <= 2.0) {
-                $grandTotal = max(0, round($subtotal + $taxAmount));
-            } else {
-                $grandTotal = max(0, round($subtotal - $discount + $taxAmount));
-            }
+        $taxAmount  = 0;
+        $taxPercent = 0;
+        if ($discount > 0 && abs(($subtotal + $discount) - $rawTotal) <= 2.0) {
+            $grandTotal = max(0, round($subtotal));
+        } else {
+            $grandTotal = max(0, round($subtotal - $discount));
         }
 
         $cleanPackages = [];
@@ -913,7 +928,7 @@ class CourseEnquiryController extends Controller
         $items    = $data['items']       ?? [];
         $subtotal = round((float) ($data['subtotal'] ?? 0));
         $discount = round((float) ($data['discount'] ?? 0));
-        $taxAmt   = round((float) ($data['tax_amount'] ?? 0));
+        $taxAmt   = 0;
         $shipping = round((float) ($data['shipping'] ?? 0));
         $grand    = round((float) ($data['grand_total'] ?? 0));
 
@@ -980,13 +995,6 @@ class CourseEnquiryController extends Controller
             $tfoot .= '<tr style="background:#f0fdf4;">'
                 . '<td colspan="5" style="padding:8px 10px;text-align:right;font-weight:700;color:#15803d;border:1px solid #e2e8f0;">Package Discount / Savings</td>'
                 . '<td style="padding:8px 10px;text-align:right;font-weight:800;color:#15803d;border:1px solid #e2e8f0;">-&#8377;' . number_format(round($discount)) . '</td>'
-                . '</tr>';
-        }
-        if ($taxAmt > 0) {
-            $taxLabel = !empty($data['tax_percent']) ? 'GST (' . $data['tax_percent'] . '%)' : 'GST';
-            $tfoot .= '<tr style="background:#f8fafc;">'
-                . '<td colspan="5" style="padding:8px 10px;text-align:right;font-weight:700;color:#475569;border:1px solid #e2e8f0;">' . $taxLabel . '</td>'
-                . '<td style="padding:8px 10px;text-align:right;font-weight:700;color:#1e293b;border:1px solid #e2e8f0;">&#8377;' . number_format(round($taxAmt)) . '</td>'
                 . '</tr>';
         }
         if ($shipping > 0) {
@@ -1384,7 +1392,7 @@ class CourseEnquiryController extends Controller
         $rawTotal = round((float)($quotationData['raw_total'] ?? array_sum(array_column($quotationData['items'] ?? [], 'total'))));
         $subtotal = round((float) ($quotationData['subtotal'] ?? 0));
         $discount = round((float) ($quotationData['discount'] ?? 0));
-        $taxAmt   = round((float) ($quotationData['tax_amount'] ?? 0));
+        $taxAmt   = 0;
         $grand    = round((float) ($quotationData['grand_total'] ?? 0));
 
         if ($subtotal <= 0 && !empty($quotationData['items'])) {
@@ -1411,15 +1419,8 @@ class CourseEnquiryController extends Controller
                 . '<td style="padding:2.5px 5px;border:1px solid #e2e8f0;text-align:right;font-weight:bold;color:#15803d;white-space:nowrap;">-Rs. ' . number_format($discount) . '</td>'
                 . '</tr>';
         }
-        if ($taxAmt > 0) {
-            $taxLabel = !empty($quotationData['tax_percent']) ? 'GST (' . $quotationData['tax_percent'] . '%)' : 'GST';
-            $pdfFoot6Col .= '<tr style="background:#f8fafc;">'
-                . '<td colspan="5" style="padding:2.5px 5px;border:1px solid #e2e8f0;text-align:right;font-weight:bold;color:#475569;">' . $taxLabel . '</td>'
-                . '<td style="padding:2.5px 5px;border:1px solid #e2e8f0;text-align:right;font-weight:bold;color:#1e293b;white-space:nowrap;">Rs. ' . number_format($taxAmt) . '</td>'
-                . '</tr>';
-        }
         $pdfFoot6Col .= '<tr style="background:#1e1b4b;">'
-            . '<td colspan="5" style="padding:3.5px 5px;text-align:right;font-weight:bold;color:#fff;font-size:8pt;">Grand Total (Inclusive of all taxes)</td>'
+            . '<td colspan="5" style="padding:3.5px 5px;text-align:right;font-weight:bold;color:#fff;font-size:8pt;">Grand Total</td>'
             . '<td style="padding:3.5px 5px;text-align:right;font-weight:bold;font-size:8.5pt;color:#fbbf24;white-space:nowrap;">Rs. ' . number_format($grand) . '</td>'
             . '</tr>';
 
@@ -1436,15 +1437,8 @@ class CourseEnquiryController extends Controller
                 . '<td style="padding:2.5px 5px;border:1px solid #e2e8f0;text-align:right;font-weight:bold;color:#15803d;white-space:nowrap;">-Rs. ' . number_format($discount) . '</td>'
                 . '</tr>';
         }
-        if ($taxAmt > 0) {
-            $taxLabel = !empty($quotationData['tax_percent']) ? 'GST (' . $quotationData['tax_percent'] . '%)' : 'GST';
-            $pdfFoot3Col .= '<tr style="background:#f8fafc;">'
-                . '<td colspan="2" style="padding:2.5px 5px;border:1px solid #e2e8f0;text-align:right;font-weight:bold;color:#475569;">' . $taxLabel . '</td>'
-                . '<td style="padding:2.5px 5px;border:1px solid #e2e8f0;text-align:right;font-weight:bold;color:#1e293b;white-space:nowrap;">Rs. ' . number_format($taxAmt) . '</td>'
-                . '</tr>';
-        }
         $pdfFoot3Col .= '<tr style="background:#1e1b4b;">'
-            . '<td colspan="2" style="padding:3.5px 5px;text-align:right;font-weight:bold;color:#fff;font-size:8pt;">Grand Total (Inclusive of all taxes)</td>'
+            . '<td colspan="2" style="padding:3.5px 5px;text-align:right;font-weight:bold;color:#fff;font-size:8pt;">Grand Total</td>'
             . '<td style="padding:3.5px 5px;text-align:right;font-weight:bold;font-size:8.5pt;color:#fbbf24;white-space:nowrap;">Rs. ' . number_format($grand) . '</td>'
             . '</tr>';
 
