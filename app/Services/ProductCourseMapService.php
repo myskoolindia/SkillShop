@@ -180,7 +180,6 @@ class ProductCourseMapService
         $lines = $this->storefrontLines($users->pluck('id')->all(), $emails->all());
         if ($emails->isEmpty()) return $lines;
         $shop = DB::connection('clubshop');
-        $lines = [];
         $buyers = $shop->table('users')->whereIn(DB::raw('LOWER(email)'), $emails)->where('email_status', 1)->where('banned', 0)->pluck('id');
         if ($buyers->isEmpty()) return $lines;
         return array_merge($lines, $shop->table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
@@ -249,8 +248,23 @@ class ProductCourseMapService
             if ($line->product_id !== null && isset($catalog['products'][(string) $line->product_id])) $keys[(string) $line->product_id] = true;
             $sku = mb_strtolower(trim((string) ($line->product_sku ?? '')));
             if ($sku !== '' && isset($catalog['skus'][$sku])) $keys[$catalog['skus'][$sku]] = true;
+            // If a bundle product itself was bought without component breakdown (e.g. storefront/POS), include its bundle_cat_<id>_* entries.
+            if ($line->product_id !== null && empty($line->bundle_items)) {
+                $prefix = 'bundle_cat_' . (int) $line->product_id . '_';
+                foreach ($catalog['products'] as $pKey => $pVal) {
+                    if (str_starts_with((string) $pKey, $prefix)) $keys[(string) $pKey] = true;
+                }
+            }
         }
-        foreach ($this->bundleCategoryKeys($lines) as $key) if (isset($catalog['products'][$key])) $keys[$key] = true;
+        foreach ($this->bundleCategoryKeys($lines) as $key) {
+            if (isset($catalog['products'][$key])) {
+                $keys[$key] = true;
+            } elseif (preg_match('/^bundle_cat_\d+_(\d+)$/', $key, $m)) {
+                // Fall back to category SKU (e.g. CAT-19) when mapped under another lab bundle's product_id.
+                $catSku = 'cat-' . $m[1];
+                if (isset($catalog['skus'][$catSku])) $keys[$catalog['skus'][$catSku]] = true;
+            }
+        }
         $keys = array_keys($keys);
         sort($keys);
         return $keys;
