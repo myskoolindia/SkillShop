@@ -654,6 +654,32 @@ endif; ?>
                         color: "#2563eb"
                     },
                     handler: function (razorpayResponse) {
+                        if (typeof window.showPaymentRedirectOverlay !== 'function') {
+                            window.showPaymentRedirectOverlay = function (titleText, subtitleText) {
+                                if (document.getElementById('payment-redirect-overlay')) return;
+                                try {
+                                    history.pushState(null, '', window.location.href);
+                                    window.__paymentRedirectPopGuard = function () {
+                                        history.pushState(null, '', window.location.href);
+                                    };
+                                    window.addEventListener('popstate', window.__paymentRedirectPopGuard);
+                                } catch (e) {}
+                                var overlay = document.createElement('div');
+                                overlay.id = 'payment-redirect-overlay';
+                                overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(255,255,255,0.96);backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:inherit;user-select:none;';
+                                overlay.innerHTML = '<div style="width:56px;height:56px;border:4px solid #e2e8f0;border-top-color:#1363DF;border-radius:50%;animation:rqPaySpin 0.8s linear infinite;margin-bottom:20px;"></div><h3 style="margin:0 0 8px;font-size:20px;font-weight:700;color:#0f172a;">' + (titleText || 'Payment Completed!') + '</h3><p style="margin:0 0 6px;font-size:15px;color:#334155;">' + (subtitleText || 'Finalizing your order & redirecting to your dashboard...') + '</p><p style="margin:0;font-size:13px;color:#64748b;">Please wait and do not click Back or refresh.</p><style>@keyframes rqPaySpin{to{transform:rotate(360deg)}}</style>';
+                                document.body.appendChild(overlay);
+                            };
+                            window.hidePaymentRedirectOverlay = function () {
+                                var overlay = document.getElementById('payment-redirect-overlay');
+                                if (overlay) overlay.remove();
+                                if (window.__paymentRedirectPopGuard) {
+                                    window.removeEventListener('popstate', window.__paymentRedirectPopGuard);
+                                    window.__paymentRedirectPopGuard = null;
+                                }
+                            };
+                        }
+                        showPaymentRedirectOverlay('Finalizing Order...', 'Verifying your payment and preparing your order confirmation...');
                         allBtns.forEach(function (b) {
                             b.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> Finalizing Order...';
                         });
@@ -688,6 +714,7 @@ endif; ?>
                             }
                         })
                         .catch(function (err) {
+                            hidePaymentRedirectOverlay();
                             resetAllBtns();
                             showExpressAlert('Order Status', 'Payment was processed. Redirecting to your order confirmation...', 'info');
                             setTimeout(function () {

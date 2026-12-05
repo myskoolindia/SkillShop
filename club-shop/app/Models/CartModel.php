@@ -1984,7 +1984,10 @@ class CartModel extends BaseModel
             if (!empty($cartSessionId)) {
                 $sessionIds[] = (string)$cartSessionId;
             }
-            $sessId = $this->getSessionId();
+            $sessId = function_exists('session') ? (session()->session_id ?? null) : null;
+            if (empty($sessId) && function_exists('session_id')) {
+                $sessId = session_id();
+            }
             if (!empty($sessId)) {
                 $sessionIds[] = (string)$sessId;
             }

@@ -4681,7 +4681,7 @@
 (function(){
 'use strict';
 
-var BASE = '<?= rtrim(env("APP_URL"), "/") ?>/club-shop';
+var BASE = '{{ url("/club-shop") }}';
 
 var THEMES = [
   { keys:['life science','life form','biology','agriculture','food','health'],
@@ -5223,9 +5223,11 @@ Promise.all([
 })
 .catch(function(e){
   console.log('sks notice (offline/static fallback):', e);
-  var loadEl = document.getElementById('sks-loading');
+  ['sks-loading','sks-adv-loading','sks-prem-loading'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.classList.add('hidden');
+  });
   var errEl  = document.getElementById('sks-error');
-  if(loadEl) loadEl.classList.add('hidden');
   if(errEl) errEl.classList.remove('hidden');
 });
 

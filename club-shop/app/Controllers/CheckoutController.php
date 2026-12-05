@@ -303,8 +303,8 @@ class CheckoutController extends BaseController
 
             return $this->paymentErrorResponse(trans("msg_payment_error"), true);
 
-        } catch (\Exception $e) {
-            log_message('error', "Razorpay payment processing failed: " . $e->getMessage());
+        } catch (\Throwable $e) {
+            log_message('error', "Razorpay payment processing failed: " . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() . "\n" . $e->getTraceAsString());
             return $this->paymentErrorResponse(trans("msg_payment_error"), true);
         }
     }

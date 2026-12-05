@@ -1,3 +1,35 @@
+function showPaymentRedirectOverlay(titleText, subtitleText) {
+    if (document.getElementById('payment-redirect-overlay')) return;
+    try {
+        history.pushState(null, '', window.location.href);
+        window.__paymentRedirectPopGuard = function () {
+            history.pushState(null, '', window.location.href);
+        };
+        window.addEventListener('popstate', window.__paymentRedirectPopGuard);
+    } catch (e) {}
+
+    const overlay = document.createElement('div');
+    overlay.id = 'payment-redirect-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(255,255,255,0.96);backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:inherit;user-select:none;';
+    overlay.innerHTML = `
+        <div style="width:56px;height:56px;border:4px solid #e2e8f0;border-top-color:#1363DF;border-radius:50%;animation:rqPaySpin 0.8s linear infinite;margin-bottom:20px;"></div>
+        <h3 style="margin:0 0 8px;font-size:20px;font-weight:700;color:#0f172a;">${titleText || 'Payment Completed!'}</h3>
+        <p style="margin:0 0 6px;font-size:15px;color:#334155;">${subtitleText || 'Finalizing your order & redirecting to your dashboard...'}</p>
+        <p style="margin:0;font-size:13px;color:#64748b;">Please wait and do not click Back or refresh.</p>
+        <style>@keyframes rqPaySpin{to{transform:rotate(360deg)}}</style>
+    `;
+    document.body.appendChild(overlay);
+}
+
+function hidePaymentRedirectOverlay() {
+    const overlay = document.getElementById('payment-redirect-overlay');
+    if (overlay) overlay.remove();
+    if (window.__paymentRedirectPopGuard) {
+        window.removeEventListener('popstate', window.__paymentRedirectPopGuard);
+        window.__paymentRedirectPopGuard = null;
+    }
+}
+
 document.addEventListener('DOMContentLoaded', function () {
 
     // Check for PayPal configuration and initialize if it exists
@@ -222,6 +254,7 @@ function initializeRazorpay(config) {
             // Show loader and hide the button to prevent multiple clicks
             if (paymentLoader) paymentLoader.classList.remove('d-none');
             razorpayButton.classList.add('d-none');
+            showPaymentRedirectOverlay('Payment Completed!', 'Finalizing your order & redirecting to your dashboard...');
 
             const data = {
                 'razorpay_payment_id': response.razorpay_payment_id,
@@ -236,15 +269,18 @@ function initializeRazorpay(config) {
                 data: data,
                 success: function (response) {
                     if (response.status == 1 && response.redirectUrl) {
+                        showPaymentRedirectOverlay('Payment Successful!', 'Redirecting to your order confirmation...');
                         window.location.href = response.redirectUrl;
                     } else {
                         // Show error and re-enable the button
+                        hidePaymentRedirectOverlay();
                         showError(response.message || 'An unknown error occurred. Please try again.');
                         if (paymentLoader) paymentLoader.classList.add('d-none');
                         razorpayButton.classList.remove('d-none');
                     }
                 },
                 error: function () {
+                    hidePaymentRedirectOverlay();
                     showError('A communication error occurred. Please check your internet connection and try again.');
                     if (paymentLoader) paymentLoader.classList.add('d-none');
                     razorpayButton.classList.remove('d-none');
