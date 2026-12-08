@@ -255,7 +255,7 @@
                                 @endif
                             @else
                                 <div class="col-12 mt-3">
-                                    <form action="{{ route('pay-via-free-gateway') }}" method="POST">
+                                    <form action="{{ route('pay-via-free-gateway') }}" method="POST" id="freeGatewayForm">
                                         @csrf
                                         <button type="submit" class="btn btn-primary buy-now-btn w-100 py-3 shadow-sm d-flex align-items-center justify-content-center gap-2" style="font-size: 16px; font-weight: 800; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px;">
                                             <i class="fas fa-bolt me-1"></i>
@@ -396,7 +396,7 @@
                                         </a>
                                     </div>
 
-                                    <form action="{{ route('pay-via-razorpay') }}" method="POST" class="d-none">
+                                    <form action="{{ route('pay-via-razorpay') }}" method="POST" class="d-none" id="razorpayPaymentForm">
                                         @csrf
 
                                         <input type="hidden" name="payable_amount" value="{{ $payable_amount }}">
@@ -450,7 +450,7 @@
                                 @endif
                             @else
                                 <div class="col-12 mt-3">
-                                    <form action="{{ route('pay-via-free-gateway') }}" method="POST">
+                                    <form action="{{ route('pay-via-free-gateway') }}" method="POST" id="freeGatewayForm">
                                         @csrf
                                         <button type="submit" class="btn btn-primary buy-now-btn w-100 py-3 shadow-sm d-flex align-items-center justify-content-center gap-2" style="font-size: 16px; font-weight: 800; border-radius: 8px; text-transform: uppercase; letter-spacing: 0.5px;">
                                             <i class="fas fa-bolt me-1"></i>
@@ -560,7 +560,7 @@
 
                             {!! clean(nl2br($basic_payment->bank_information)) !!}
 
-                            <form action="{{ route('pay-via-bank') }}" method="post">
+                            <form action="{{ route('pay-via-bank') }}" method="post" id="bankPaymentForm">
                                 @csrf
 
                                 <!-- Bank Name -->
@@ -602,9 +602,45 @@
             </div>
         </div>
     @endif
+
+    {{-- Full-screen payment processing loader shown after successful submission while redirecting --}}
+    <div id="checkoutPaymentLoader" style="display:none; position:fixed; inset:0; z-index:999999; background:rgba(15, 23, 42, 0.72); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#ffffff; border-radius:16px; padding:32px 36px; max-width:420px; width:100%; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,0.28);">
+            <div class="spinner-border text-primary" role="status" style="width:3rem; height:3rem; border-width:0.3em;">
+                <span class="visually-hidden">{{ __('Loading...') }}</span>
+            </div>
+            <h5 class="mt-3 mb-2 fw-bold" style="color:#0f172a;">{{ __('Processing your payment & redirecting...') }}</h5>
+            <p class="mb-0 text-muted" style="font-size:14px;">{{ __('Please wait while we confirm your order and load your dashboard. Do not refresh or close this page.') }}</p>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
+    <script>
+        "use strict";
+        function showCheckoutLoader() {
+            var loader = document.getElementById('checkoutPaymentLoader');
+            if (loader) {
+                loader.style.display = 'flex';
+            }
+        }
+        function hideCheckoutLoader() {
+            var loader = document.getElementById('checkoutPaymentLoader');
+            if (loader) {
+                loader.style.display = 'none';
+            }
+        }
+        $(function() {
+            $('#freeGatewayForm').on('submit', function() {
+                showCheckoutLoader();
+            });
+            $('#bankPaymentForm').on('submit', function() {
+                if (this.checkValidity()) {
+                    showCheckoutLoader();
+                }
+            });
+        });
+    </script>
     @if ($basic_payment->stripe_status == 'active')
         <script type="text/javascript" src="https://js.stripe.com/v2/"></script>
         <script type="text/javascript">
@@ -661,6 +697,7 @@
 
                         $form.find('input[type=text]').empty();
                         $form.append("<input type='hidden' name='stripeToken' value='" + token + "' />");
+                        showCheckoutLoader();
                         $form.get(0).submit();
                     }
                 }
@@ -693,7 +730,40 @@
                     }
 
                     $(".razorpay-payment-button").trigger('click');
-                })
+                });
+
+                var rzpForm = document.getElementById('razorpayPaymentForm');
+                if (rzpForm) {
+                    $(rzpForm).on('submit', function() {
+                        showCheckoutLoader();
+                    });
+
+                    // Razorpay checkout.js may call form.submit() or HTMLFormElement.prototype.submit.call(form),
+                    // which bypasses jQuery 'submit' listeners. Hook prototype submit, instance submit, and DOM injection.
+                    var nativeFormSubmit = HTMLFormElement.prototype.submit;
+                    HTMLFormElement.prototype.submit = function() {
+                        if (this && this.id === 'razorpayPaymentForm') {
+                            showCheckoutLoader();
+                        }
+                        return nativeFormSubmit.apply(this, arguments);
+                    };
+
+                    var originalRzpSubmit = rzpForm.submit;
+                    rzpForm.submit = function() {
+                        showCheckoutLoader();
+                        return originalRzpSubmit.apply(this, arguments);
+                    };
+
+                    if (typeof MutationObserver !== 'undefined') {
+                        var rzpObserver = new MutationObserver(function() {
+                            var paymentInput = rzpForm.querySelector('input[name="razorpay_payment_id"]');
+                            if (paymentInput && paymentInput.value) {
+                                showCheckoutLoader();
+                            }
+                        });
+                        rzpObserver.observe(rzpForm, { childList: true, subtree: true, attributes: true });
+                    }
+                }
             });
         </script>
     @endif
@@ -743,6 +813,7 @@
                         name: "{{ $user->name }}",
                     },
                     callback: function(data) {
+                        showCheckoutLoader();
                         var tnx_id = data.transaction_id;
                         var _token = "{{ csrf_token() }}";
                         var payable_amount = "{{ $payable_amount }}";
@@ -759,6 +830,7 @@
                                     "{{ route('payment-addon-success') }}";
                             },
                             error: function(err) {
+                                hideCheckoutLoader();
                                 toastr.error("{{ __('Payment faild, please try again') }}");
                                 window.location.reload();
                             }
@@ -814,6 +886,7 @@
                     amount: '{{ $paystack_credentials->payable_with_charge * 100 }}',
                     currency: "{{ $paystack_credentials->currency_code }}",
                     callback: function(response) {
+                        showCheckoutLoader();
                         let reference = response.reference;
                         let tnx_id = response.transaction;
                         let _token = "{{ csrf_token() }}";
@@ -835,6 +908,7 @@
                                     "{{ route('payment-addon-success') }}";
                             },
                             error: function(response) {
+                                hideCheckoutLoader();
                                 toastr.error("{{ __('Payment failed, please try again') }}");
                                 window.location.reload();
                             }
