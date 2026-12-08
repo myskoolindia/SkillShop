@@ -582,6 +582,23 @@
                                         </div>
                                     <?php endif; ?>
 
+                                    <?php
+                                    $allowCartCheckout = true;
+                                    try {
+                                        $laravelDb = \Config\Database::connect('laravel');
+                                        $checkoutToggle = $laravelDb->table('settings')
+                                            ->select('value')
+                                            ->where('key', 'club_shop_cart_checkout_status')
+                                            ->get()
+                                            ->getRow();
+                                        if ($checkoutToggle) {
+                                            $allowCartCheckout = ($checkoutToggle->value !== 'inactive');
+                                        }
+                                    } catch (\Throwable $e) {
+                                        // Default to enabled if Laravel DB is unreachable
+                                    }
+                                    ?>
+                                    <?php if ($allowCartCheckout): ?>
                                     <!-- Checkout Button -->
                                     <div class="row-custom m-t-24 m-b-15 cart-checkout-btn-wrap">
                                         <?php if (empty($cart->is_valid)): ?>
@@ -609,6 +626,7 @@
                                             <?php endif;
                                         endif; ?>
                                     </div>
+                                    <?php endif; ?>
 
                                     <div class="clearfix"></div>
                                     <hr class="m-t-24 m-b-20" style="border: 0; border-top: 1px solid #e2e8f0;">

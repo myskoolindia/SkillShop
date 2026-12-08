@@ -122,6 +122,15 @@
                 <span class="custom-switch-description">{{ __('Skillvation Lab: Enable Buy Now (Purchase)') }}</span>
             </label>
         </div>
+        <div class="form-group mb-0">
+            <label class="d-flex align-items-center">
+                <input type="hidden" value="inactive" name="club_shop_cart_checkout_status" class="custom-switch-input">
+                <input type="checkbox" value="active" name="club_shop_cart_checkout_status"
+                    class="custom-switch-input" {{ ($setting?->club_shop_cart_checkout_status ?? 'active') == 'active' ? 'checked' : '' }}>
+                <span class="custom-switch-indicator"></span>
+                <span class="custom-switch-description">{{ __('Club Shop Cart: Enable Continue to Checkout') }}</span>
+            </label>
+        </div>
 
         <div class="form-group">
             <label class="d-flex align-items-center">

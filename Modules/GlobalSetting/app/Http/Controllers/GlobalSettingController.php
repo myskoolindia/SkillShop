@@ -89,6 +89,7 @@ class GlobalSettingController extends Controller {
             'composite_lab_purchase_status',
             'skillvation_lab_proposal_status',
             'skillvation_lab_purchase_status',
+            'club_shop_cart_checkout_status',
         ] as $labToggleKey) {
             if ($request->has($labToggleKey)) {
                 Setting::updateOrCreate(['key' => $labToggleKey], ['value' => $request->input($labToggleKey)]);
