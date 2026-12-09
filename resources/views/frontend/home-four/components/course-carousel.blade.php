@@ -4,7 +4,7 @@
   $tagline = $tagline ?? 'Skill Learning Programs';
   $courseType = $type ?? null;
   $courseUpskill = $upskill ?? null;
-  $isBundle = !empty($is_bundle) || ($courseType === '8' && (string)$courseUpskill === '0');
+  $isBundle = empty($allow_individual_buy) && (!empty($is_bundle) || ($courseType === '8' && (string)$courseUpskill === '0'));
 
   $preloadedCourses = collect();
   if ($isBundle && class_exists('\App\Models\Course')) {
@@ -256,7 +256,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const buyButtonHtml = isBundleMode
         ? ''
-        : `<button type="button" onclick="carouselBuyNow(event, '${escapeHtml(courseId)}', '${escapeHtml(course.api_course_id || '')}', false)" class="px-3 py-1.5 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-full transition-all shadow-sm active:scale-95 flex items-center gap-1">
+        : `<button type="button" onclick="carouselBuyNow(event, '${escapeHtml(courseId)}', '${escapeHtml(course.api_course_id || course.id || '')}', false)" class="px-3 py-1.5 bg-primary hover:bg-primary-dark text-white text-xs font-bold rounded-full transition-all shadow-sm active:scale-95 flex items-center gap-1">
              <i class="fa-solid fa-bolt text-[10px]"></i> Buy Now
            </button>`;
 
@@ -419,7 +419,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (data.status === 'success' || data.status === 'already') {
         window.location.href = data.checkout_url || '{{ route("checkout.index") }}';
       } else {
-        if (apiId && String(apiId) !== String(targetId)) {
+        if (apiId) {
           const fallback = await fetch('{{ url("/add-to-cart-by-api-id") }}/' + encodeURIComponent(apiId), {
             method: 'POST',
             headers: {

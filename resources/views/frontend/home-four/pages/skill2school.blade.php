@@ -1043,6 +1043,18 @@ window.buySkill2SchoolBundle = async function(e) {
 @endpush
 
 {{-- ══════════════════════════════════════════════
+     6B. TRY IT BEFORE YOU BUY (TYPE 8, UPSKILL 0)
+══════════════════════════════════════════════ --}}
+@include('frontend.home-four.components.course-carousel', [
+  'type' => '8',
+  'upskill' => '0',
+  'allow_individual_buy' => true,
+  'title' => 'Try it before you buy',
+  'subtitle' => 'Explore sample curriculum modules and grade courses before enrolling',
+  'tagline' => 'Preview Our Courses'
+])
+
+{{-- ══════════════════════════════════════════════
      7. ACTIVE PARTICIPATION
 ══════════════════════════════════════════════ --}}
 <section class="py-16 relative overflow-hidden">

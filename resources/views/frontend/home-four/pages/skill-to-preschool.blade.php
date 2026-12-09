@@ -376,6 +376,39 @@
     </section>
 
     <!-- =========================================================
+         SECTION 6B: TRY IT BEFORE YOU BUY
+    ========================================================= -->
+    <section id="try-before-buy" class="preskool-heading-bg pt-12 pb-10 scroll-mt-20">
+      <div class="text-center mb-8">
+        <p class="text-sm font-semibold text-[#DC143C] mb-1">Preview Our Curriculum</p>
+        <h2 class="text-2xl sm:text-3xl lg:text-[34px] font-bold text-slate-900">Try it Before you buy</h2>
+        <p class="text-sm sm:text-[15px] text-[#6E6E6E] max-w-2xl mx-auto mt-2">
+          Explore sample preschool courses and activity modules before enrolling.
+        </p>
+      </div>
+
+      <!-- Loading Skeleton -->
+      <div id="preskool-try-loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+        @for($i = 0; $i < 3; $i++)
+          <div class="rounded-[15px] border border-[#E7E7E7] p-4 animate-pulse bg-white">
+            <div class="w-full h-[200px] bg-slate-200 rounded-[12px] mb-4"></div>
+            <div class="h-5 bg-slate-200 rounded w-2/3 mb-2"></div>
+            <div class="h-3.5 bg-slate-200 rounded w-full mb-1.5"></div>
+            <div class="h-3.5 bg-slate-200 rounded w-4/5"></div>
+          </div>
+        @endfor
+      </div>
+
+      <!-- Empty State -->
+      <div id="preskool-try-empty" class="hidden text-center py-8">
+        <p class="text-sm text-slate-500">Sample courses will appear here shortly.</p>
+      </div>
+
+      <!-- Try Before You Buy Courses Grid -->
+      <div id="preskool-try-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8"></div>
+    </section>
+
+    <!-- =========================================================
          SECTION 7: BENEFITS FOR PRESCHOOLS
     ========================================================= -->
     <section class="preskool-heading-bg pt-12 pb-8">
@@ -679,6 +712,10 @@ document.addEventListener('DOMContentLoaded', function () {
   const searchInput = document.getElementById('preskool-course-search');
   const clearBtn    = document.getElementById('preskool-search-clear');
 
+  const tryGridEl    = document.getElementById('preskool-try-grid');
+  const tryLoadingEl = document.getElementById('preskool-try-loading');
+  const tryEmptyEl   = document.getElementById('preskool-try-empty');
+
   const modalEl         = document.getElementById('preskool-course-modal');
   const modalCloseBtn   = document.getElementById('preskool-modal-close');
   const modalImg        = document.getElementById('preskool-modal-img');
@@ -808,6 +845,69 @@ document.addEventListener('DOMContentLoaded', function () {
     gridEl.classList.remove('hidden');
   }
 
+  function renderTryCourses(courses) {
+    if (!tryGridEl || !tryLoadingEl || !tryEmptyEl) return;
+    tryLoadingEl.classList.add('hidden');
+
+    if (!courses.length) {
+      tryGridEl.classList.add('hidden');
+      tryEmptyEl.classList.remove('hidden');
+      return;
+    }
+
+    tryEmptyEl.classList.add('hidden');
+    tryGridEl.innerHTML = '';
+
+    courses.slice(0, 3).forEach(course => {
+      const detailUrl = `{{ url('/activitylms') }}/${encodeURIComponent(course.id || course.slug || '')}`;
+      const card = document.createElement('div');
+      card.className = 'preskool-card-hover rounded-[15px] border border-[#E7E7E7] bg-white p-4 flex flex-col gap-3 h-full';
+
+      const ageBadge = (course.age_min && course.age_max)
+        ? `<span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[11px] font-semibold">Age ${escapeHtml(course.age_min)}–${escapeHtml(course.age_max)} yrs</span>`
+        : '';
+
+      const lmsBadge = course.lms
+        ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">LMS</span>`
+        : '';
+
+      card.innerHTML = `
+        <div class="relative w-full h-[200px] rounded-[12px] overflow-hidden bg-slate-100">
+          <img src="${escapeHtml(course.image || fallbackImg)}" alt="${escapeHtml(course.title)}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='${fallbackImg}';" />
+          <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#DC143C] text-white text-[11px] font-semibold shadow-sm">
+            Try Before You Buy
+          </span>
+        </div>
+        <div class="flex items-start justify-between gap-3 pt-1">
+          <h3 class="text-base font-semibold text-slate-900 leading-snug">${escapeHtml(course.title)}</h3>
+          <span class="text-base font-bold text-[#DC143C] whitespace-nowrap">${formatPrice(course.price)}</span>
+        </div>
+        ${(ageBadge || lmsBadge) ? `<div class="flex flex-wrap items-center gap-1.5">${ageBadge}${lmsBadge}</div>` : ''}
+        <p class="text-xs sm:text-sm text-[#6E6E6E] line-clamp-2 leading-relaxed flex-grow">${escapeHtml(course.short_description)}</p>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+          <button type="button" class="preskool-try-preview-btn px-3.5 py-1.5 rounded-full bg-[#DC143C]/10 hover:bg-[#DC143C] text-[#DC143C] hover:text-white text-xs font-semibold transition">
+            <i class="fa-solid fa-play mr-1 text-[10px]"></i> Try Preview
+          </button>
+          <a href="${detailUrl}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-[#DC143C] no-underline transition">
+            <span>View Course</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </div>
+      `;
+
+      const previewBtn = card.querySelector('.preskool-try-preview-btn');
+      if (previewBtn) {
+        previewBtn.addEventListener('click', function () {
+          openCourseModal(course);
+        });
+      }
+
+      tryGridEl.appendChild(card);
+    });
+
+    tryGridEl.classList.remove('hidden');
+  }
+
   function applyFilter() {
     const q = (searchInput.value || '').trim().toLowerCase();
     clearBtn.classList.toggle('hidden', q.length === 0);
@@ -830,10 +930,13 @@ document.addEventListener('DOMContentLoaded', function () {
       allCourses = Array.isArray(data.courses) ? data.courses : [];
       loadingEl.classList.add('hidden');
       applyFilter();
+      renderTryCourses(allCourses);
     } catch (err) {
       loadingEl.classList.add('hidden');
       errorMsgEl.textContent = 'Unable to load preschool courses right now. Please try again.';
       errorEl.classList.remove('hidden');
+      if (tryLoadingEl) tryLoadingEl.classList.add('hidden');
+      if (tryEmptyEl) tryEmptyEl.classList.remove('hidden');
     }
   }
 
