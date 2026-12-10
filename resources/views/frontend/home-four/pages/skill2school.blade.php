@@ -532,6 +532,7 @@
       </div>
     </div>
 
+    @if(false)
     <!-- ══════════════════════════════════════════════
          3 CREDIT PRODUCTS FOR SALE
     ══════════════════════════════════════════════ -->
@@ -728,6 +729,77 @@
 
       </div>
     </div>
+    @endif
+  </div>
+</section>
+
+{{-- ══════════════════════════════════════════════
+     6A. OUR LEARNING RESOURCES - COURSE LIST
+══════════════════════════════════════════════ --}}
+<section id="s2s-course-list" class="py-12 bg-white scroll-mt-20">
+  <div class="s2s-container">
+    <div class="text-center mb-8">
+      <p class="text-sm font-semibold text-[#DC143C] mb-1">Our Learning Resources</p>
+      <h2 class="text-2xl sm:text-3xl lg:text-[34px] font-bold text-slate-900">Course List</h2>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="max-w-md mb-6">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+        <input
+          type="text"
+          id="s2s-course-search"
+          placeholder="Search for Courses..."
+          aria-label="Search for Courses"
+          class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#DC143C] focus:ring-2 focus:ring-[#DC143C]/15 transition"
+        />
+        <button
+          type="button"
+          id="s2s-search-clear"
+          aria-label="Clear search"
+          class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <div id="s2s-courses-loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+      @for($i = 0; $i < 3; $i++)
+        <div class="rounded-[15px] border border-[#E7E7E7] p-4 animate-pulse bg-white">
+          <div class="w-full h-[220px] bg-slate-200 rounded-[12px] mb-4"></div>
+          <div class="flex justify-between items-center mb-2">
+            <div class="h-5 bg-slate-200 rounded w-2/3"></div>
+            <div class="h-5 bg-slate-200 rounded w-16"></div>
+          </div>
+          <div class="h-3.5 bg-slate-200 rounded w-full mb-1.5"></div>
+          <div class="h-3.5 bg-slate-200 rounded w-4/5"></div>
+        </div>
+      @endfor
+    </div>
+
+    <!-- Error State -->
+    <div id="s2s-courses-error" class="hidden max-w-xl mx-auto bg-red-50 border border-red-200 rounded-2xl p-6 text-center my-6">
+      <i class="fa-solid fa-triangle-exclamation text-2xl text-[#DC143C] mb-2"></i>
+      <p class="text-sm font-medium text-slate-700 mb-3" id="s2s-courses-error-msg">
+        Unable to load courses at the moment.
+      </p>
+      <button type="button" id="s2s-courses-retry" class="px-5 py-2 rounded-full bg-[#DC143C] hover:bg-[#b81031] text-white text-xs font-semibold transition">
+        Retry
+      </button>
+    </div>
+
+    <!-- Empty State -->
+    <div id="s2s-courses-empty" class="hidden text-center py-12">
+      <i class="fa-solid fa-book-open text-5xl text-slate-300 mb-3"></i>
+      <h3 class="text-lg font-semibold text-slate-800">No Course Found</h3>
+      <p class="text-sm text-slate-500 mt-1">There are currently no courses matching your search. Please check back later.</p>
+    </div>
+
+    <!-- Courses Grid -->
+    <div id="s2s-courses-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8"></div>
   </div>
 </section>
 
@@ -1039,6 +1111,123 @@ window.buySkill2SchoolBundle = async function(e) {
     window.location.href = '{{ route("checkout.index") }}';
   }
 };
+
+document.addEventListener('DOMContentLoaded', function () {
+  const apiUrl      = '{{ url("/api/collab-courses?type=15") }}';
+  const fallbackImg = '{{ asset("designs/img/TTT-1.png") }}';
+
+  const gridEl      = document.getElementById('s2s-courses-grid');
+  const loadingEl   = document.getElementById('s2s-courses-loading');
+  const errorEl     = document.getElementById('s2s-courses-error');
+  const errorMsgEl  = document.getElementById('s2s-courses-error-msg');
+  const emptyEl     = document.getElementById('s2s-courses-empty');
+  const retryBtn    = document.getElementById('s2s-courses-retry');
+  const searchInput = document.getElementById('s2s-course-search');
+  const clearBtn    = document.getElementById('s2s-search-clear');
+
+  if (!gridEl) return;
+
+  let allS2SCourses = [];
+
+  function escapeS2SHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatS2SPrice(course) {
+    if (course.formatted_price) return course.formatted_price;
+    const num = Number(course.price || 0);
+    return '₹' + num.toLocaleString('en-IN');
+  }
+
+  function renderS2SCourseList(courses) {
+    if (!courses.length) {
+      gridEl.classList.add('hidden');
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+
+    emptyEl.classList.add('hidden');
+    gridEl.innerHTML = '';
+
+    courses.forEach(course => {
+      const courseId = course.lms_id || course.id || '';
+      const detailUrl = courseId ? `{{ url('/course-detail') }}/${encodeURIComponent(courseId)}` : '#';
+      const imgSrc = course.thumbnail || course.cover_image || course.image || fallbackImg;
+      const desc = course.short_description || course.description || '';
+
+      const card = document.createElement('a');
+      card.href = detailUrl;
+      card.className = 'rounded-[15px] border border-[#E7E7E7] bg-white p-4 flex flex-col gap-3 cursor-pointer h-full no-underline hover:shadow-lg hover:-translate-y-1 transition-all duration-200';
+
+      card.innerHTML = `
+        <div class="w-full h-[220px] rounded-[12px] overflow-hidden bg-slate-100">
+          <img src="${escapeS2SHtml(imgSrc)}" alt="${escapeS2SHtml(course.title || 'Course')}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='${fallbackImg}';" />
+        </div>
+        <div class="flex items-start justify-between gap-3 pt-1">
+          <h3 class="text-base font-semibold text-slate-900 leading-snug">${escapeS2SHtml(course.title || 'Course')}</h3>
+          <span class="text-base font-bold text-[#DC143C] whitespace-nowrap">${escapeS2SHtml(formatS2SPrice(course))}</span>
+        </div>
+        <p class="text-xs sm:text-sm text-[#6E6E6E] line-clamp-2 leading-relaxed flex-grow">${escapeS2SHtml(desc)}</p>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#DC143C]">
+          <span>View Course &amp; Purchase</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </div>
+      `;
+
+      gridEl.appendChild(card);
+    });
+
+    gridEl.classList.remove('hidden');
+  }
+
+  function applyS2SFilter() {
+    const q = (searchInput.value || '').trim().toLowerCase();
+    clearBtn.classList.toggle('hidden', q.length === 0);
+    const filtered = q
+      ? allS2SCourses.filter(c =>
+          (c.title || '').toLowerCase().includes(q) ||
+          (c.short_description || '').toLowerCase().includes(q) ||
+          (c.description || '').toLowerCase().includes(q)
+        )
+      : allS2SCourses;
+    renderS2SCourseList(filtered);
+  }
+
+  async function loadS2SCourseList() {
+    loadingEl.classList.remove('hidden');
+    errorEl.classList.add('hidden');
+    emptyEl.classList.add('hidden');
+    gridEl.classList.add('hidden');
+
+    try {
+      const res = await fetch(apiUrl, { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      allS2SCourses = Array.isArray(data?.courses?.data)
+        ? data.courses.data
+        : (Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []));
+      loadingEl.classList.add('hidden');
+      applyS2SFilter();
+    } catch (err) {
+      loadingEl.classList.add('hidden');
+      errorMsgEl.textContent = 'Unable to load courses right now. Please try again.';
+      errorEl.classList.remove('hidden');
+    }
+  }
+
+  searchInput.addEventListener('input', applyS2SFilter);
+  clearBtn.addEventListener('click', function () {
+    searchInput.value = '';
+    applyS2SFilter();
+    searchInput.focus();
+  });
+  retryBtn.addEventListener('click', loadS2SCourseList);
+  loadS2SCourseList();
+});
 </script>
 @endpush
 

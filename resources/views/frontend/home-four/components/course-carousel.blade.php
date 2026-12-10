@@ -156,6 +156,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const targetType = "{{ $courseType }}";
   const targetUpskill = "{{ $courseUpskill }}";
   const isBundleMode = {{ $isBundle ? 'true' : 'false' }};
+  const allowIndividualBuy = {{ !empty($allow_individual_buy) ? 'true' : 'false' }};
   const hasPreloaded = {{ $preloadedCourses->isNotEmpty() ? 'true' : 'false' }};
   let apiUrl = window.APP_CONFIG?.COURSES_API_URL || '{{ url("/api/collab-courses") }}';
   
@@ -412,7 +413,7 @@ document.addEventListener("DOMContentLoaded", function () {
           'X-CSRF-TOKEN': csrfToken,
           'Accept': 'application/json'
         },
-        body: JSON.stringify({ _token: csrfToken })
+        body: JSON.stringify({ _token: csrfToken, individual: allowIndividualBuy })
       });
 
       const data = await res.json();
@@ -427,7 +428,7 @@ document.addEventListener("DOMContentLoaded", function () {
               'X-CSRF-TOKEN': csrfToken,
               'Accept': 'application/json'
             },
-            body: JSON.stringify({ _token: csrfToken })
+            body: JSON.stringify({ _token: csrfToken, individual: allowIndividualBuy })
           });
           const fbData = await fallback.json();
           if (fbData.status === 'success' || fbData.status === 'already') {

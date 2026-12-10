@@ -235,7 +235,7 @@ class CartController extends Controller {
             $course = Course::active()->where('slug', $id)->first();
         }
 
-        if ($course && $this->isSkill2SchoolGradeCourse($course)) {
+        if ($course && !$request->boolean('individual') && $this->isSkill2SchoolGradeCourse($course)) {
             return $this->addSkill2SchoolBundle($request);
         }
 
@@ -384,7 +384,7 @@ class CartController extends Controller {
             ->where('status', 'active')
             ->first();
 
-        if ($course && $this->isSkill2SchoolGradeCourse($course)) {
+        if ($course && !$request->boolean('individual') && $this->isSkill2SchoolGradeCourse($course)) {
             return $this->addSkill2SchoolBundle($request);
         }
 
