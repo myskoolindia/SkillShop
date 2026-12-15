@@ -119,6 +119,13 @@ class ShopOrderController extends Controller
 
         $order->order_status = $request->order_status;
         $order->payment_status = $request->payment_status;
+        if ($request->payment_status === 'paid') {
+            if (!$order->payment_verified_at) {
+                $order->payment_verified_at = now();
+            }
+        } else {
+            $order->payment_verified_at = null;
+        }
         $order->tracking_number = $request->tracking_number;
         $order->courier_partner = $request->courier_partner;
         $order->admin_notes = $request->admin_notes;

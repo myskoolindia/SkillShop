@@ -15,6 +15,17 @@ class AuthController extends BaseController
     }
 
     /**
+     * Login Page Redirect (opens login modal on home page with valid CSRF cookie)
+     */
+    public function login()
+    {
+        if (authCheck()) {
+            return redirect()->to(langBaseUrl());
+        }
+        return redirect()->to(langBaseUrl() . '?login=1');
+    }
+
+    /**
      * Login Post
      */
     public function loginPost()

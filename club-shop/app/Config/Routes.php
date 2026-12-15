@@ -230,6 +230,7 @@ $routes->post('submit-request-post', 'SupportController::submitRequestPost');
 $routes->post('reply-ticket-post', 'SupportController::replyTicketPost');
 $routes->get('download-attachment', 'SupportController::downloadAttachment');
 //auth
+$routes->get('login', 'AuthController::login');
 $routes->post('login-post', 'AuthController::loginPost');
 $routes->post('forgot-password-post', 'AuthController::forgotPasswordPost');
 $routes->post('reset-password-post', 'AuthController::resetPasswordPost');

@@ -29,6 +29,15 @@
             </div>
         </div>
     </div>
+    <?php if (isset($_GET['login'])): ?>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (window.jQuery && $('#loginModal').length) {
+                $('#loginModal').modal('show');
+            }
+        });
+    </script>
+    <?php endif; ?>
 <?php endif;
 
 $defaultCountryId = $generalSettings->single_country_mode == 1 ? $generalSettings->single_country_id : $baseVars->defaultLocation->country_id;
