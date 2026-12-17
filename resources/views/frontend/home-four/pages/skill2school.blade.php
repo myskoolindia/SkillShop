@@ -379,7 +379,7 @@
 ══════════════════════════════════════════════ --}}
 <section style="padding:4rem 0;text-align:center;">
   <div class="s2s-container">
-    <p style="color:var(--primary);font-weight:600;margin-bottom:.5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.06em;">Skill Readiness &amp; Student Mapping</p>
+    <p style="color:var(--primary);font-weight:600;margin-bottom:.5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.06em;">Skill Readiness &amp; Teacher Mapping</p>
     <h2 style="font-size:clamp(1.5rem,3vw,2.25rem);font-weight:700;margin-bottom:1.5rem;color:var(--on-surface);">Understanding Strengths Beyond Marks</h2>
     <p style="color:var(--on-surface-variant);max-width:48rem;margin:0 auto;font-size:1.1rem;line-height:1.78;">
       Camps supports schools in identifying and nurturing student strengths through structured observation,
@@ -452,8 +452,8 @@
 <section style="padding:1rem 0 4rem;background:var(--surface-container);">
   <div class="s2s-container">
     <div style="text-align:center;margin-bottom:2.5rem;">
-      <p style="color:var(--primary);font-weight:600;margin-bottom:.5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.06em;">Skill Readiness &amp; Student Mapping</p>
-      <h2 style="font-size:clamp(1.5rem,3vw,2.25rem);font-weight:700;color:var(--on-surface);">Start Learning What Matters</h2>
+      <p style="color:var(--primary);font-weight:600;margin-bottom:.5rem;font-size:.875rem;text-transform:uppercase;letter-spacing:.06em;">Skill Readiness &amp; Teacher Mapping</p>
+      <h2 style="font-size:clamp(1.5rem,3vw,2.25rem);font-weight:700;color:var(--on-surface);">Start Teaching What Matters</h2>
     </div>
 
     <!-- CAMPS Complete 5-Grade Programme (Single Card) -->
@@ -468,7 +468,7 @@
             <i class="fa-solid fa-layer-group"></i> All 5 Grades Included &bull; Single School Package &bull; CAMPS
           </div>
           <h3 class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-snug">
-            CAMPS Complete Programme <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-400">(Grades 1 to 5)</span>
+            CAMPS TLM <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-400">(Teacher Learning Materials)</span>
           </h3>
           <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
             All five grades are included together in the single complete CAMPS school package. Enrolling equips your entire primary wing with structured foundational CAMPS skill curriculum, LATAA-OS AI teacher assistant, worksheets, and competency assessments.
@@ -740,7 +740,7 @@
   <div class="s2s-container">
     <div class="text-center mb-8">
       <p class="text-sm font-semibold text-[#DC143C] mb-1">Our Learning Resources</p>
-      <h2 class="text-2xl sm:text-3xl lg:text-[34px] font-bold text-slate-900">Course List</h2>
+      <h2 class="text-2xl sm:text-3xl lg:text-[34px] font-bold text-slate-900">Experiential Learning Student Kit</h2>
     </div>
 
     <!-- Search Bar -->
@@ -750,8 +750,8 @@
         <input
           type="text"
           id="s2s-course-search"
-          placeholder="Search for Courses..."
-          aria-label="Search for Courses"
+          placeholder="Search for Kits..."
+          aria-label="Search for Kits"
           class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#DC143C] focus:ring-2 focus:ring-[#DC143C]/15 transition"
         />
         <button
@@ -1113,8 +1113,9 @@ window.buySkill2SchoolBundle = async function(e) {
 };
 
 document.addEventListener('DOMContentLoaded', function () {
-  const apiUrl      = '{{ url("/api/collab-courses?type=15") }}';
-  const fallbackImg = '{{ asset("designs/img/TTT-1.png") }}';
+  const clubShopBaseUrl   = '{{ rtrim(url("/club-shop"), "/") }}';
+  const defaultCategoryId = 22; // Camps kit
+  const fallbackImg       = '{{ asset("designs/img/TTT-1.png") }}';
 
   const gridEl      = document.getElementById('s2s-courses-grid');
   const loadingEl   = document.getElementById('s2s-courses-loading');
@@ -1125,9 +1126,17 @@ document.addEventListener('DOMContentLoaded', function () {
   const searchInput = document.getElementById('s2s-course-search');
   const clearBtn    = document.getElementById('s2s-search-clear');
 
-  if (!gridEl) return;
+  const sampleGridEl     = document.getElementById('s2s-sample-box-grid');
+  const sampleLoadingEl  = document.getElementById('s2s-sample-box-loading');
+  const sampleErrorEl    = document.getElementById('s2s-sample-box-error');
+  const sampleErrorMsgEl = document.getElementById('s2s-sample-box-error-msg');
+  const sampleEmptyEl    = document.getElementById('s2s-sample-box-empty');
+  const sampleRetryBtn   = document.getElementById('s2s-sample-box-retry');
 
-  let allS2SCourses = [];
+  if (!gridEl && !sampleGridEl) return;
+
+  let allPhysicalProducts = [];
+  let allActivityProducts = [];
 
   function escapeS2SHtml(str) {
     return String(str ?? '')
@@ -1137,111 +1146,204 @@ document.addEventListener('DOMContentLoaded', function () {
       .replace(/"/g, '&quot;');
   }
 
-  function formatS2SPrice(course) {
-    if (course.formatted_price) return course.formatted_price;
-    const num = Number(course.price || 0);
-    return '₹' + num.toLocaleString('en-IN');
+  function formatClubShopPrice(product) {
+    const rawPrice = Number(product.price || 0);
+    const discounted = Number(product.price_discounted ?? rawPrice);
+    const effective = discounted > 0 ? discounted : rawPrice;
+    const formatted = '₹' + effective.toLocaleString('en-IN');
+    const hasDiscount = rawPrice > 0 && discounted > 0 && discounted < rawPrice;
+    return { formatted, original: '₹' + rawPrice.toLocaleString('en-IN'), hasDiscount };
   }
 
-  function renderS2SCourseList(courses) {
-    if (!courses.length) {
-      gridEl.classList.add('hidden');
-      emptyEl.classList.remove('hidden');
+  function buildClubShopProductCard(product, ctaLabel) {
+    const detailUrl = product.url || (product.slug ? `${clubShopBaseUrl}/${encodeURIComponent(product.slug)}` : '#');
+    const imgSrc = product.image || fallbackImg;
+    const desc = product.short_description || product.description || product.tags || '';
+    const priceInfo = formatClubShopPrice(product);
+
+    const card = document.createElement('a');
+    card.href = detailUrl;
+    card.className = 'rounded-[15px] border border-[#E7E7E7] bg-white p-4 flex flex-col gap-3 cursor-pointer h-full no-underline hover:shadow-lg hover:-translate-y-1 transition-all duration-200';
+
+    card.innerHTML = `
+      <div class="w-full h-[220px] rounded-[12px] overflow-hidden bg-slate-100">
+        <img src="${escapeS2SHtml(imgSrc)}" alt="${escapeS2SHtml(product.title || 'Kit')}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='${fallbackImg}';" />
+      </div>
+      <div class="flex items-start justify-between gap-3 pt-1">
+        <h3 class="text-base font-semibold text-slate-900 leading-snug">${escapeS2SHtml(product.title || 'Kit')}</h3>
+        <div class="text-right whitespace-nowrap">
+          <span class="text-base font-bold text-[#DC143C]">${escapeS2SHtml(priceInfo.formatted)}</span>
+          ${priceInfo.hasDiscount ? `<span class="block text-xs text-slate-400 line-through">${escapeS2SHtml(priceInfo.original)}</span>` : ''}
+        </div>
+      </div>
+      <p class="text-xs sm:text-sm text-[#6E6E6E] line-clamp-2 leading-relaxed flex-grow">${escapeS2SHtml(desc)}</p>
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#DC143C]">
+        <span>${escapeS2SHtml(ctaLabel)}</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </div>
+    `;
+
+    return card;
+  }
+
+  function renderS2SProductGrid(products, targetGrid, targetEmpty, ctaLabel) {
+    if (!targetGrid) return;
+    if (!products.length) {
+      targetGrid.classList.add('hidden');
+      if (targetEmpty) targetEmpty.classList.remove('hidden');
       return;
     }
 
-    emptyEl.classList.add('hidden');
-    gridEl.innerHTML = '';
-
-    courses.forEach(course => {
-      const courseId = course.lms_id || course.id || '';
-      const detailUrl = courseId ? `{{ url('/course-detail') }}/${encodeURIComponent(courseId)}` : '#';
-      const imgSrc = course.thumbnail || course.cover_image || course.image || fallbackImg;
-      const desc = course.short_description || course.description || '';
-
-      const card = document.createElement('a');
-      card.href = detailUrl;
-      card.className = 'rounded-[15px] border border-[#E7E7E7] bg-white p-4 flex flex-col gap-3 cursor-pointer h-full no-underline hover:shadow-lg hover:-translate-y-1 transition-all duration-200';
-
-      card.innerHTML = `
-        <div class="w-full h-[220px] rounded-[12px] overflow-hidden bg-slate-100">
-          <img src="${escapeS2SHtml(imgSrc)}" alt="${escapeS2SHtml(course.title || 'Course')}" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='${fallbackImg}';" />
-        </div>
-        <div class="flex items-start justify-between gap-3 pt-1">
-          <h3 class="text-base font-semibold text-slate-900 leading-snug">${escapeS2SHtml(course.title || 'Course')}</h3>
-          <span class="text-base font-bold text-[#DC143C] whitespace-nowrap">${escapeS2SHtml(formatS2SPrice(course))}</span>
-        </div>
-        <p class="text-xs sm:text-sm text-[#6E6E6E] line-clamp-2 leading-relaxed flex-grow">${escapeS2SHtml(desc)}</p>
-        <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#DC143C]">
-          <span>View Course &amp; Purchase</span>
-          <i class="fa-solid fa-arrow-right"></i>
-        </div>
-      `;
-
-      gridEl.appendChild(card);
+    if (targetEmpty) targetEmpty.classList.add('hidden');
+    targetGrid.innerHTML = '';
+    products.forEach(product => {
+      targetGrid.appendChild(buildClubShopProductCard(product, ctaLabel));
     });
-
-    gridEl.classList.remove('hidden');
+    targetGrid.classList.remove('hidden');
   }
 
   function applyS2SFilter() {
-    const q = (searchInput.value || '').trim().toLowerCase();
-    clearBtn.classList.toggle('hidden', q.length === 0);
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
     const filtered = q
-      ? allS2SCourses.filter(c =>
-          (c.title || '').toLowerCase().includes(q) ||
-          (c.short_description || '').toLowerCase().includes(q) ||
-          (c.description || '').toLowerCase().includes(q)
+      ? allPhysicalProducts.filter(p =>
+          (p.title || '').toLowerCase().includes(q) ||
+          (p.tags || '').toLowerCase().includes(q) ||
+          (p.short_description || '').toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q)
         )
-      : allS2SCourses;
-    renderS2SCourseList(filtered);
+      : allPhysicalProducts;
+    renderS2SProductGrid(filtered, gridEl, emptyEl, 'View Kit & Purchase');
   }
 
-  async function loadS2SCourseList() {
-    loadingEl.classList.remove('hidden');
-    errorEl.classList.add('hidden');
-    emptyEl.classList.add('hidden');
-    gridEl.classList.add('hidden');
+  async function resolveCampsKitCategoryId() {
+    try {
+      const catRes = await fetch(`${clubShopBaseUrl}/api/categories`, { headers: { Accept: 'application/json' } });
+      if (catRes.ok) {
+        const catJson = await catRes.json();
+        const cats = Array.isArray(catJson?.data) ? catJson.data : [];
+        const match = cats.find(c => {
+          const name = String(c.name || '').trim().toLowerCase();
+          const slug = String(c.slug || '').trim().toLowerCase();
+          return name === 'camps kit' || slug === 'camps-kit' || slug === 'campus-kit';
+        });
+        if (match?.id) return match.id;
+      }
+    } catch (e) {
+      // Fallback to defaultCategoryId
+    }
+    return defaultCategoryId;
+  }
+
+  async function loadS2SCampsKitProducts() {
+    if (loadingEl) loadingEl.classList.remove('hidden');
+    if (errorEl) errorEl.classList.add('hidden');
+    if (emptyEl) emptyEl.classList.add('hidden');
+    if (gridEl) gridEl.classList.add('hidden');
+
+    if (sampleLoadingEl) sampleLoadingEl.classList.remove('hidden');
+    if (sampleErrorEl) sampleErrorEl.classList.add('hidden');
+    if (sampleEmptyEl) sampleEmptyEl.classList.add('hidden');
+    if (sampleGridEl) sampleGridEl.classList.add('hidden');
 
     try {
-      const res = await fetch(apiUrl, { headers: { Accept: 'application/json' } });
+      const categoryId = await resolveCampsKitCategoryId();
+      const res = await fetch(`${clubShopBaseUrl}/api/categories/${encodeURIComponent(categoryId)}/products?per_page=100`, {
+        headers: { Accept: 'application/json' }
+      });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      allS2SCourses = Array.isArray(data?.courses?.data)
-        ? data.courses.data
-        : (Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []));
-      loadingEl.classList.add('hidden');
+
+      const json = await res.json();
+      const products = Array.isArray(json?.data) ? json.data : [];
+
+      allPhysicalProducts = products.filter(p => String(p.type ?? '').trim() === '1');
+      allActivityProducts = products.filter(p => String(p.type ?? '').trim() === '0');
+
+      if (loadingEl) loadingEl.classList.add('hidden');
+      if (sampleLoadingEl) sampleLoadingEl.classList.add('hidden');
+
       applyS2SFilter();
+      renderS2SProductGrid(allActivityProducts, sampleGridEl, sampleEmptyEl, 'View Sample Box & Purchase');
     } catch (err) {
-      loadingEl.classList.add('hidden');
-      errorMsgEl.textContent = 'Unable to load courses right now. Please try again.';
-      errorEl.classList.remove('hidden');
+      if (loadingEl) loadingEl.classList.add('hidden');
+      if (errorMsgEl) errorMsgEl.textContent = 'Unable to load kits right now. Please try again.';
+      if (errorEl) errorEl.classList.remove('hidden');
+
+      if (sampleLoadingEl) sampleLoadingEl.classList.add('hidden');
+      if (sampleErrorMsgEl) sampleErrorMsgEl.textContent = 'Unable to load sample boxes right now. Please try again.';
+      if (sampleErrorEl) sampleErrorEl.classList.remove('hidden');
     }
   }
 
-  searchInput.addEventListener('input', applyS2SFilter);
-  clearBtn.addEventListener('click', function () {
-    searchInput.value = '';
-    applyS2SFilter();
-    searchInput.focus();
-  });
-  retryBtn.addEventListener('click', loadS2SCourseList);
-  loadS2SCourseList();
+  if (searchInput) searchInput.addEventListener('input', applyS2SFilter);
+  if (clearBtn && searchInput) {
+    clearBtn.addEventListener('click', function () {
+      searchInput.value = '';
+      applyS2SFilter();
+      searchInput.focus();
+    });
+  }
+  if (retryBtn) retryBtn.addEventListener('click', loadS2SCampsKitProducts);
+  if (sampleRetryBtn) sampleRetryBtn.addEventListener('click', loadS2SCampsKitProducts);
+  loadS2SCampsKitProducts();
 });
 </script>
 @endpush
 
 {{-- ══════════════════════════════════════════════
-     6B. TRY IT BEFORE YOU BUY (TYPE 8, UPSKILL 0)
+     6B. TRY IT BEFORE YOU BUY (SAMPLE BOX)
 ══════════════════════════════════════════════ --}}
-@include('frontend.home-four.components.course-carousel', [
-  'type' => '8',
-  'upskill' => '0',
-  'allow_individual_buy' => true,
-  'title' => 'Try it before you buy',
-  'subtitle' => 'Explore sample curriculum modules and grade courses before enrolling',
-  'tagline' => 'Preview Our Courses'
-])
+<section id="s2s-sample-box-section" class="py-16 bg-white relative overflow-hidden">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="text-center mb-8 space-y-3">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 text-primary text-xs font-bold uppercase tracking-wider">
+        Preview Our Courses
+      </div>
+      <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900">
+        Try it before you buy (Sample Box)
+      </h2>
+      <p class="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
+        Explore sample curriculum modules and grade courses before enrolling
+      </p>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <div id="s2s-sample-box-loading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+      @for($i = 0; $i < 3; $i++)
+        <div class="rounded-[15px] border border-[#E7E7E7] p-4 animate-pulse bg-white">
+          <div class="w-full h-[220px] bg-slate-200 rounded-[12px] mb-4"></div>
+          <div class="flex justify-between items-center mb-2">
+            <div class="h-5 bg-slate-200 rounded w-2/3"></div>
+            <div class="h-5 bg-slate-200 rounded w-16"></div>
+          </div>
+          <div class="h-3.5 bg-slate-200 rounded w-full mb-1.5"></div>
+          <div class="h-3.5 bg-slate-200 rounded w-4/5"></div>
+        </div>
+      @endfor
+    </div>
+
+    <!-- Error State -->
+    <div id="s2s-sample-box-error" class="hidden max-w-xl mx-auto bg-red-50 border border-red-200 rounded-2xl p-6 text-center my-6">
+      <i class="fa-solid fa-triangle-exclamation text-2xl text-[#DC143C] mb-2"></i>
+      <p class="text-sm font-medium text-slate-700 mb-3" id="s2s-sample-box-error-msg">
+        Unable to load sample boxes at the moment.
+      </p>
+      <button type="button" id="s2s-sample-box-retry" class="px-5 py-2 rounded-full bg-[#DC143C] hover:bg-[#b81031] text-white text-xs font-semibold transition">
+        Retry
+      </button>
+    </div>
+
+    <!-- Empty State -->
+    <div id="s2s-sample-box-empty" class="hidden text-center py-12">
+      <i class="fa-solid fa-box-open text-5xl text-slate-300 mb-3"></i>
+      <h3 class="text-lg font-semibold text-slate-800">No Sample Box Found</h3>
+      <p class="text-sm text-slate-500 mt-1">There are currently no sample boxes available. Please check back later.</p>
+    </div>
+
+    <!-- Sample Box Grid -->
+    <div id="s2s-sample-box-grid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8"></div>
+  </div>
+</section>
 
 {{-- ══════════════════════════════════════════════
      7. ACTIVE PARTICIPATION
