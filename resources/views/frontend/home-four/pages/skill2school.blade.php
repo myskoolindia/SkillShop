@@ -467,7 +467,7 @@
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 text-xs font-extrabold uppercase tracking-wider">
             <i class="fa-solid fa-layer-group"></i> All 5 Grades Included &bull; Single School Package &bull; CAMPS
           </div>
-          <h3 class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-snug">
+          <h3 class="text-xl sm:text-2xl lg:text-[25px] sm:whitespace-nowrap font-black text-white tracking-tight leading-snug">
             CAMPS TLM <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-400">(Teacher Learning Materials)</span>
           </h3>
           <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
