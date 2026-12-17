@@ -32,6 +32,7 @@
                             <option value=""><?= trans('select_type'); ?></option>
                             <option value="0"><?= trans('product'); ?></option>
                             <option value="1"><?= trans('activity'); ?></option>
+                            <option value="2">Sample Kit</option>
                         </select>
                     </div>
                     <div class="form-group">

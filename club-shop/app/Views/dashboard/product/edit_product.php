@@ -38,6 +38,7 @@
                                 <option value=""><?= trans('select_type'); ?></option>
                                 <option value="0" <?= $product->type == 0 ? 'selected' : ''; ?>><?= trans('product'); ?></option>
                                 <option value="1" <?= $product->type == 1 ? 'selected' : ''; ?>><?= trans('activity'); ?></option>
+                                <option value="2" <?= $product->type == 2 ? 'selected' : ''; ?>>Sample Kit</option>
                             </select>
                         </div>
                         <div class="form-group">
