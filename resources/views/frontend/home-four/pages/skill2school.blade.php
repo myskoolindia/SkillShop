@@ -1256,8 +1256,8 @@ document.addEventListener('DOMContentLoaded', function () {
       const json = await res.json();
       const products = Array.isArray(json?.data) ? json.data : [];
 
-      allPhysicalProducts = products.filter(p => String(p.type ?? '').trim() === '1');
-      allActivityProducts = products.filter(p => String(p.type ?? '').trim() === '0');
+      allPhysicalProducts = products.filter(p => String(p.type ?? '').trim() === '0');
+      allActivityProducts = products.filter(p => String(p.type ?? '').trim() === '2');
 
       if (loadingEl) loadingEl.classList.add('hidden');
       if (sampleLoadingEl) sampleLoadingEl.classList.add('hidden');

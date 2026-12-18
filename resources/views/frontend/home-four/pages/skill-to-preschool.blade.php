@@ -973,7 +973,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const products = Array.isArray(data?.data) ? data.data : [];
 
       allCourses = products.filter(p => String(p.type ?? '').trim() === '0');
-      allTryCourses = products.filter(p => String(p.type ?? '').trim() === '1');
+      allTryCourses = products.filter(p => String(p.type ?? '').trim() === '2');
 
       loadingEl.classList.add('hidden');
       applyFilter();
